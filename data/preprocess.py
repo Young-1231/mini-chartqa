@@ -59,7 +59,13 @@ def _resolve_image_path(image_path, repo_root):
 
 
 def _process_split(split, repo_root):
-    with open(f"chartqa_vcot/{split}.jsonl", "r") as file:
+    script_dir = os.path.dirname(__file__)
+    input_path = os.path.join(script_dir, "chartqa_vcot", f"{split}.jsonl")
+    if not os.path.exists(input_path):
+        print(f"skip {split}: {input_path} not found")
+        return
+
+    with open(input_path, "r", encoding="utf-8") as file:
         data = [json.loads(line) for line in file]
 
     figure_id = []
@@ -135,11 +141,17 @@ def _process_split(split, repo_root):
         }
     ).replace_schema_metadata(reference_metadata or {})
     pq.write_table(table, output_path)
+    print(f"wrote {output_path}: {len(data)} rows")
 
 
-repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-for split in ["train", "val"]:
-    _process_split(split, repo_root)
+def main():
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    for split in ["train", "val", "test"]:
+        _process_split(split, repo_root)
+
+
+if __name__ == "__main__":
+    main()
 
 '''
 split_ds = ds.train_test_split(test_size=0.1, seed=492)

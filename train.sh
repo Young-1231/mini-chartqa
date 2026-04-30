@@ -64,8 +64,27 @@ REWARD_TYPE=${REWARD_TYPE:-batch}
 REWARD_FUNCTION=${REWARD_FUNCTION:-./examples/reward_function/refocus.py:compute_score}
 REWARD_DOUBLE=${REWARD_DOUBLE:-false}
 REWARD_NUM_CPUS=${REWARD_NUM_CPUS:-1}
+TRAIN_FILES=${TRAIN_FILES:-datasets/train_full.parquet}
+VAL_FILES=${VAL_FILES:-datasets/val_full.parquet}
+FORMAT_PROMPT=${FORMAT_PROMPT:-./examples/format_prompt/chartQA.jinja}
+GLOBAL_BATCH_SIZE=${GLOBAL_BATCH_SIZE:-8}
+MICRO_BATCH_SIZE_UPDATE=${MICRO_BATCH_SIZE_UPDATE:-2}
+ROLLOUT_BATCH_SIZE=${ROLLOUT_BATCH_SIZE:-16}
+VAL_BATCH_SIZE=${VAL_BATCH_SIZE:-256}
+TOTAL_EPOCHS=${TOTAL_EPOCHS:-2000}
+MAX_STEPS=${MAX_STEPS:-2000}
+VAL_FREQ=${VAL_FREQ:-2}
+SAVE_FREQ=${SAVE_FREQ:-5}
+SAVE_LIMIT=${SAVE_LIMIT:-20}
+VAL_ONLY=${VAL_ONLY:-false}
+VAL_BEFORE_TRAIN=${VAL_BEFORE_TRAIN:-true}
+LOAD_CHECKPOINT_PATH=${LOAD_CHECKPOINT_PATH:-null}
+TRAINER_LOGGER=${TRAINER_LOGGER:-[console,swanlab]}
+JUDGE_LOG_PATH=${JUDGE_LOG_PATH:-"${RUN_DIR}/judge_responses.jsonl"}
 
-cat > "${RUN_INFO_FILE}" <<EOF_RUN
+export JUDGE_LOG_PATH
+
+cat > "${RUN_INFO_FILE}" <<EOF
 PROJECT_DIR=${PROJECT_DIR}
 EXPERIMENT_NAME=${EXPERIMENT_NAME}
 RUN_ID=${RUN_ID}
@@ -84,19 +103,41 @@ REWARD_TYPE=${REWARD_TYPE}
 REWARD_FUNCTION=${REWARD_FUNCTION}
 REWARD_DOUBLE=${REWARD_DOUBLE}
 REWARD_NUM_CPUS=${REWARD_NUM_CPUS}
+TRAIN_FILES=${TRAIN_FILES}
+VAL_FILES=${VAL_FILES}
+FORMAT_PROMPT=${FORMAT_PROMPT}
+GLOBAL_BATCH_SIZE=${GLOBAL_BATCH_SIZE}
+MICRO_BATCH_SIZE_UPDATE=${MICRO_BATCH_SIZE_UPDATE}
+ROLLOUT_BATCH_SIZE=${ROLLOUT_BATCH_SIZE}
+VAL_BATCH_SIZE=${VAL_BATCH_SIZE}
+TOTAL_EPOCHS=${TOTAL_EPOCHS}
+MAX_STEPS=${MAX_STEPS}
+VAL_FREQ=${VAL_FREQ}
+SAVE_FREQ=${SAVE_FREQ}
+SAVE_LIMIT=${SAVE_LIMIT}
+VAL_ONLY=${VAL_ONLY}
+VAL_BEFORE_TRAIN=${VAL_BEFORE_TRAIN}
+LOAD_CHECKPOINT_PATH=${LOAD_CHECKPOINT_PATH}
+TRAINER_LOGGER=${TRAINER_LOGGER}
+JUDGE_LOG_PATH=${JUDGE_LOG_PATH}
 START_TIME=$(date -Iseconds)
-EOF_RUN
+EOF
 
 echo "Run dir: ${RUN_DIR}"
 echo "Log file: ${LOG_FILE}"
 echo "Checkpoint dir: ${CHECKPOINT_DIR}"
 echo "Reward type: ${REWARD_TYPE}"
 echo "Reward function: ${REWARD_FUNCTION}"
+echo "Train files: ${TRAIN_FILES}"
+echo "Val files: ${VAL_FILES}"
+echo "Format prompt: ${FORMAT_PROMPT}"
+echo "Val only: ${VAL_ONLY}"
 
 python3 -m verl.trainer.main \
     config=examples/config.yaml \
-    data.train_files=datasets/train_full.parquet \
-    data.val_files=datasets/val_full.parquet \
+    "data.train_files=${TRAIN_FILES}" \
+    "data.val_files=${VAL_FILES}" \
+    "data.format_prompt=${FORMAT_PROMPT}" \
     "worker.actor.model.model_path=${MODEL_PATH}" \
     "worker.rollout.tensor_parallel_size=${TENSOR_PARALLEL_SIZE}" \
     "worker.rollout.enforce_eager=${VLLM_ENFORCE_EAGER}" \
@@ -104,11 +145,19 @@ python3 -m verl.trainer.main \
     "worker.ref.fsdp.torch_dtype=${REF_TORCH_DTYPE}" \
     "trainer.experiment_name=${EXPERIMENT_NAME}" \
     "trainer.n_gpus_per_node=${N_GPUS}" \
-    'trainer.logger=[console,swanlab]' \
-    worker.actor.global_batch_size=8 \
-    worker.actor.micro_batch_size_per_device_for_update=2 \
-    data.rollout_batch_size=16 \
-    data.val_batch_size=256 \
+    "trainer.logger=${TRAINER_LOGGER}" \
+    "trainer.total_epochs=${TOTAL_EPOCHS}" \
+    "trainer.max_steps=${MAX_STEPS}" \
+    "trainer.val_freq=${VAL_FREQ}" \
+    "trainer.save_freq=${SAVE_FREQ}" \
+    "trainer.save_limit=${SAVE_LIMIT}" \
+    "trainer.val_only=${VAL_ONLY}" \
+    "trainer.val_before_train=${VAL_BEFORE_TRAIN}" \
+    "trainer.load_checkpoint_path=${LOAD_CHECKPOINT_PATH}" \
+    "worker.actor.global_batch_size=${GLOBAL_BATCH_SIZE}" \
+    "worker.actor.micro_batch_size_per_device_for_update=${MICRO_BATCH_SIZE_UPDATE}" \
+    "data.rollout_batch_size=${ROLLOUT_BATCH_SIZE}" \
+    "data.val_batch_size=${VAL_BATCH_SIZE}" \
     "trainer.save_checkpoint_path=${CHECKPOINT_DIR}" \
     "worker.reward.reward_type=${REWARD_TYPE}" \
     "worker.reward.reward_function=${REWARD_FUNCTION}" \

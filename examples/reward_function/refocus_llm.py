@@ -12,51 +12,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
-import re
-from typing import Dict, List
-
-
-from mathruler.grader import extract_boxed_content, grade_answer
-
-
 import asyncio
-import aiohttp
-from tqdm.asyncio import tqdm
-import re
 import json
 import os
+import re
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+
+import aiohttp
 
 
-def format_reward(predict: str) -> float:
-   pattern = re.compile(r"<think>.*</think>.*\\boxed\{.*\}.*", re.DOTALL)
-   format_match = re.fullmatch(pattern, predict)
-   return 1.0 if format_match else 0.0
-
-
-
-
-def accuracy_reward(predict: str, ground_truth: str) -> float:
-   answer = extract_boxed_content(predict)
-   return 1.0 if grade_answer(answer, ground_truth) else 0.0
-
-
-def is_number(s):
-   try:
-       float(s)  # Will handle both int and float strings
-       return True
-   except ValueError:
-       return False
-  
-def similarity_score(a, b):
-   if a == b:
-       return 1.0
-   if a == 0 or b == 0:
-       return 0.0
-   return 1 - (abs(a - b) / max(abs(a), abs(b)))
-
-
-
+FINAL_ANSWER_RE = re.compile(
+    r"FINAL\s+ANSWER\s*:\s*(.*?)(?=(?:\s+TERMINATE\b)|(?:\n[A-Z][A-Z _-]{0,30}:)|\Z)",
+    re.IGNORECASE | re.DOTALL,
+)
 
 REQUEST_TIMEOUT_SEC = float(os.environ.get("JUDGE_REQUEST_TIMEOUT", "60"))
 CONNECT_TIMEOUT_SEC = float(os.environ.get("JUDGE_CONNECT_TIMEOUT", "15"))
@@ -64,361 +33,277 @@ MAX_RETRIES = int(os.environ.get("JUDGE_MAX_RETRIES", "3"))
 CONCURRENCY = int(os.environ.get("JUDGE_CONCURRENCY", "32"))
 
 
-async def _post_once(session, url, payload, headers):
-   async with session.post(url, json=payload, headers=headers) as response:
-       if response.status == 200:
-           return True, await response.json(), None
-       text = await response.text()
-       retry = response.status in (408, 425, 429, 500, 502, 503, 504)
-       return False, {"error": response.status, "text": [text]}, retry
+def extract_final_answer(predict: str) -> str:
+    matches = FINAL_ANSWER_RE.findall(predict or "")
+    if not matches:
+        return ""
+    answer = matches[-1].strip()
+    answer = re.sub(r"\s+", " ", answer)
+    return answer.strip(" \t\r\n.。")
 
 
-async def fetch(session, prompt, semaphore, url, headers=None, openrouter_model=None):
-   if headers is not None and openrouter_model is not None:
-       payload = {
-           "model": openrouter_model,
-           "messages": [{"role": "user", "content": prompt}],
-           "temperature": 0.7,
-           "max_tokens": 100,
-           "stream": False,
-       }
-       use_chat_format = True
-   else:
-       payload = {
-           "prompt": prompt,
-           "stream": False,
-           "temperature": 0.7,
-           "max_tokens": 100,
-       }
-       use_chat_format = False
-
-   async with semaphore:
-       last_err = None
-       for attempt in range(MAX_RETRIES):
-           try:
-               ok, data, retry = await _post_once(session, url, payload, headers)
-               if ok:
-                   if use_chat_format:
-                       content = ""
-                       try:
-                           choices = data.get("choices") if isinstance(data, dict) else None
-                           if isinstance(choices, list) and choices:
-                               msg = choices[0].get("message", {}) if isinstance(choices[0], dict) else {}
-                               content = str(msg.get("content") or "")
-                       except Exception:
-                           content = ""
-                       return {"text": [content]}
-                   return data
-               if not retry:
-                   return data
-               last_err = data
-           except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-               last_err = {"error": "exception", "text": [f"{type(e).__name__}: {e}"]}
-           await asyncio.sleep(min(2 ** attempt, 8))
-       return last_err if last_err is not None else {"error": "unknown", "text": [""]}
+def extract_result(text: str) -> bool:
+    values = re.findall(r"<(.*?)>", text or "")
+    return bool(values and values[-1].strip() == "|YES|")
 
 
-async def main(prompts, url, headers=None, openrouter_model=None):
-   semaphore = asyncio.Semaphore(CONCURRENCY)
-   timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SEC, connect=CONNECT_TIMEOUT_SEC)
-   async with aiohttp.ClientSession(timeout=timeout) as session:
-       tasks = [fetch(session, prompt, semaphore, url, headers=headers, openrouter_model=openrouter_model) for prompt in prompts]
-       results = await asyncio.gather(*tasks, return_exceptions=True)
-       sanitized = []
-       for r in results:
-           if isinstance(r, BaseException):
-               sanitized.append({"error": "exception", "text": [f"{type(r).__name__}: {r}"]})
-           else:
-               sanitized.append(r)
-       return sanitized
+def _read_json(path: str) -> Dict[str, object]:
+    if not os.path.exists(path):
+        return {}
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
 
-def batch_process(batch):
-   with open('./judge/judge_info.json', 'r') as file:
-       data = json.load(file)
-      
-   host = data.get('host')
-   openrouter_api_key = (data.get("openrouter_api_key") or data.get("openrouter_key") or "").strip()
-   openrouter_model = (data.get("openrouter_model") or "deepseek/deepseek-v3.2").strip()
-   openrouter_base_url = (data.get("openrouter_base_url") or "https://openrouter.ai/api/v1/chat/completions").strip()
-   openrouter_http_referer = (data.get("openrouter_http_referer") or "").strip()
-   openrouter_app_title = (data.get("openrouter_app_title") or "vtool_r1_judge").strip()
+def _env_first(name: str, data: Dict[str, object], key: str, default: str = "") -> str:
+    return str(os.environ.get(name) or data.get(key) or default).strip()
 
 
-   headers = None
-   if openrouter_api_key:
-        url = openrouter_base_url
-        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {openrouter_api_key}"}
-        if openrouter_http_referer:
-            headers["HTTP-Referer"] = openrouter_http_referer
-        if openrouter_app_title:
-            headers["X-Title"] = openrouter_app_title
-   else:
+def load_judge_config() -> Dict[str, object]:
+    data = _read_json("./judge/judge_info.json")
+    data.update(_read_json("./judge/judge_info.local.json"))
+    return {
+        "host": _env_first("JUDGE_HOST", data, "host"),
+        "openrouter_api_key": (
+            os.environ.get("JUDGE_OPENROUTER_API_KEY")
+            or os.environ.get("OPENROUTER_API_KEY")
+            or str(data.get("openrouter_api_key") or data.get("openrouter_key") or "")
+        ).strip(),
+        "openrouter_model": _env_first("JUDGE_OPENROUTER_MODEL", data, "openrouter_model", "deepseek-v3.2"),
+        "openrouter_base_url": _env_first(
+            "JUDGE_OPENROUTER_BASE_URL",
+            data,
+            "openrouter_base_url",
+            "https://openrouter.ai/api/v1/chat/completions",
+        ),
+        "openrouter_http_referer": _env_first("JUDGE_OPENROUTER_HTTP_REFERER", data, "openrouter_http_referer"),
+        "openrouter_app_title": _env_first("JUDGE_OPENROUTER_APP_TITLE", data, "openrouter_app_title", "mini_chartqa"),
+        "temperature": float(os.environ.get("JUDGE_TEMPERATURE", data.get("temperature", 0))),
+        "max_tokens": int(os.environ.get("JUDGE_MAX_TOKENS", data.get("max_tokens", 32))),
+    }
+
+
+async def _post_once(session: aiohttp.ClientSession, url: str, payload: Dict[str, object], headers: Optional[Dict[str, str]]):
+    async with session.post(url, json=payload, headers=headers) as response:
+        if response.status == 200:
+            return True, await response.json(), None
+        text = await response.text()
+        retry = response.status in (408, 425, 429, 500, 502, 503, 504)
+        return False, {"error": response.status, "text": [text]}, retry
+
+
+async def fetch(
+    session: aiohttp.ClientSession,
+    prompt: str,
+    semaphore: asyncio.Semaphore,
+    url: str,
+    headers: Optional[Dict[str, str]] = None,
+    openrouter_model: Optional[str] = None,
+    temperature: float = 0,
+    max_tokens: int = 32,
+):
+    use_chat_format = headers is not None and bool(openrouter_model)
+    if use_chat_format:
+        payload = {
+            "model": openrouter_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": False,
+        }
+    else:
+        payload = {
+            "prompt": prompt,
+            "stream": False,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+
+    async with semaphore:
+        last_err = None
+        for attempt in range(MAX_RETRIES):
+            try:
+                ok, data, retry = await _post_once(session, url, payload, headers)
+                if ok:
+                    if use_chat_format:
+                        choices = data.get("choices") if isinstance(data, dict) else None
+                        if isinstance(choices, list) and choices:
+                            msg = choices[0].get("message", {}) if isinstance(choices[0], dict) else {}
+                            return {"text": [str(msg.get("content") or "")], "raw": data}
+                        return {"text": [""], "raw": data}
+                    return data
+                if not retry:
+                    return data
+                last_err = data
+            except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+                last_err = {"error": "exception", "text": [f"{type(exc).__name__}: {exc}"]}
+            await asyncio.sleep(min(2**attempt, 8))
+        return last_err if last_err is not None else {"error": "unknown", "text": [""]}
+
+
+async def main(prompts: List[str], config: Dict[str, object]):
+    semaphore = asyncio.Semaphore(CONCURRENCY)
+    timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SEC, connect=CONNECT_TIMEOUT_SEC)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        tasks = [
+            fetch(
+                session,
+                prompt,
+                semaphore,
+                str(config["url"]),
+                headers=config.get("headers"),
+                openrouter_model=config.get("openrouter_model"),
+                temperature=float(config["temperature"]),
+                max_tokens=int(config["max_tokens"]),
+            )
+            for prompt in prompts
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        sanitized = []
+        for result in results:
+            if isinstance(result, BaseException):
+                sanitized.append({"error": "exception", "text": [f"{type(result).__name__}: {result}"]})
+            else:
+                sanitized.append(result)
+        return sanitized
+
+
+def _build_runtime_config() -> Dict[str, object]:
+    config = load_judge_config()
+    headers = None
+    if config["openrouter_api_key"]:
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {config['openrouter_api_key']}"}
+        if config["openrouter_http_referer"]:
+            headers["HTTP-Referer"] = str(config["openrouter_http_referer"])
+        if config["openrouter_app_title"]:
+            headers["X-Title"] = str(config["openrouter_app_title"])
+        config["url"] = config["openrouter_base_url"]
+        config["headers"] = headers
+    else:
         if os.environ.get("NGROK") == "YES":
-             url = "your ngrok domain"
+            config["url"] = os.environ.get("JUDGE_NGROK_URL", "").strip()
         else:
-             url = f"http://{host}:7999/generate"
-
-   #CONCURRENCY = 100  # Limit to avoid overwhelming the server
-   #semaphore = asyncio.Semaphore(CONCURRENCY)
-   #results = asyncio.run(main(batch, semaphore, url))
-   results = asyncio.run(main(batch, url, headers=headers, openrouter_model=openrouter_model if headers is not None else None))
-   return results
-
-
-def extract_result(text):
-   # Extract the last occurrence of content inside <>
-   match = re.findall(r'<(.*?)>', text)
-
-
-   if match:
-       last_value = match[-1]
-       return last_value == "|YES|"
-  
-   return False
-
-
-def compute_score(predicts: List[str], ground_truths: List[str], queries: List[str], penalties: List[str], format_weight: float = 0.1) -> List[Dict[str, float]]:
-   with open("./judge/judge_prompt.txt", 'r') as file:
-       judge_prompt = file.read()
-
-
-   scores = []
-
-
-   evaluate_indices = []
-   evaluate_batch = []
-  
-   for idx, (predict, ground_truth, query, penalty) in enumerate(zip(predicts, ground_truths, queries, penalties)):
-
-
-       overall_score = 0
-  
-       answers = re.findall(r'FINAL ANSWER:\s*(.*?)(?=\.\s|\.?$)', predict)
-       if len(answers) > 0:
-           answers = answers[0]
-           evaluate_prompt = judge_prompt.replace("<question>", query).replace("<gt>", ground_truth).replace("<answer>", answers)
-           evaluate_indices.append(idx)
-           evaluate_batch.append(evaluate_prompt)
-
-
-       else:
-           overall_score = 0
-
-
-           #we calculate here
-           #this is for INCORRECT
-
-
-           '''if penalty != 0: #tool has been used
-               overall_score = -0.5'''
-
-
-       scores.append(
-           {
-               "overall": 0,
-               #"penalty": penalty,
-               "accuracy": 0
-           }
-       )
-
-
-   results = batch_process(evaluate_batch)
-
-
-   for idx, result in enumerate(results):
-       penalty = penalties[evaluate_indices[idx]]
-       response = result["text"][0]
-       if extract_result(response):
-           #if no "penalty" is applied, not like we are adding penalty, currently treat it like a flag for "invalid tool use"
-           '''if penalties[evaluate_indices[idx]] == 0:
-               scores[evaluate_indices[idx]]["overall"] += 1'''
-           '''if penalty == 1: #tool use correct
-               scores[evaluate_indices[idx]]["overall"] = 1.5
-           elif penalty == -1: #tool use incorrect
-               scores[evaluate_indices[idx]]["overall"] = 0
-           else: # no tools used
-               scores[evaluate_indices[idx]]["overall"] = 1'''
-              
-           scores[evaluate_indices[idx]]["overall"] = 1
-           scores[evaluate_indices[idx]]["accuracy"] = 1
-       else:
-           '''if penalty != 0: #tool has been used
-               scores[evaluate_indices[idx]]["overall"] = -0.5'''
-
-
-       #response = result["text"][0]
-       #print(extract_assistant_response(response))
-
-
-   return scores
-
-
-def compute_score_jc(predicts: List[str], ground_truths: List[str], queries: List[str], penalties: List[str], format_weight: float = 0.1) -> List[Dict[str, float]]:
-   with open("./judge/judge_prompt.txt", 'r') as file:
-       judge_prompt = file.read()
-
-
-   scores = []
-
-
-   evaluate_indices = []
-   evaluate_batch = []
-  
-   for idx, (predict, ground_truth, query, penalty) in enumerate(zip(predicts, ground_truths, queries, penalties)):
-       answers = re.findall(r'FINAL ANSWER:\s*(.*?)(?=\.\s|\.?$)', predict)
-       if len(answers) > 0:
-           answers = answers[0]
-           evaluate_prompt = judge_prompt.replace("<question>", query).replace("<gt>", ground_truth).replace("<answer>", answers)
-           evaluate_indices.append(idx)
-           evaluate_batch.append(evaluate_prompt)
-
-
-       else:
-           overall_score = 0
-
-
-       scores.append(
-           {
-               "overall": 0,
-               #"penalty": penalty,
-               "accuracy": 0
-           }
-       )
-
-
-   results = batch_process(evaluate_batch)
-
-
-   for idx, result in enumerate(results):
-       penalty = penalties[evaluate_indices[idx]]
-       response = result["text"][0]
-       if extract_result(response):
-           #if no "penalty" is applied, not like we are adding penalty, currently treat it like a flag for "invalid tool use"
-           '''if penalties[evaluate_indices[idx]] == 0:
-               scores[evaluate_indices[idx]]["overall"] += 1'''
-           '''if penalty == 1: #tool use correct
-               scores[evaluate_indices[idx]]["overall"] = 1.5
-           elif penalty == -1: #tool use incorrect
-               scores[evaluate_indices[idx]]["overall"] = 0
-           else: # no tools used
-               scores[evaluate_indices[idx]]["overall"] = 1'''
-              
-           scores[evaluate_indices[idx]]["overall"] = 1
-
-
-           if penalty == 1: #tool use correct
-               scores[evaluate_indices[idx]]["overall"] = 1.5
-
-
-           scores[evaluate_indices[idx]]["accuracy"] = 1
-       else:
-           '''if penalty != 0: #tool has been used
-               scores[evaluate_indices[idx]]["overall"] = -0.5'''
-
-
-       #response = result["text"][0]
-       #print(extract_assistant_response(response))
-
-
-   return scores
-
-
-
-
-def compute_score_double(predicts: List[str], ground_truths: List[str], queries: List[str], penalties: List[str], rollout_rounds: List[str], ids: List[str], format_weight: float = 0.1) -> List[Dict[str, float]]:
-   with open("./judge/judge_prompt.txt", 'r') as file:
-       judge_prompt = file.read()
-
-
-   scores = []
-
-
-   evaluate_indices = []
-   evaluate_batch = []
-
-
-   with_second_rollouts = set()
-
-
-   for idx in range(len(predicts)):
-       if rollout_rounds[idx] == 1:
-           #second rollout
-           with_second_rollouts.add(ids[idx])
-
-
-   reward_by_id = {}
-  
-   for idx, (predict, ground_truth, query, penalty, rollout_round, id) in enumerate(zip(predicts, ground_truths, queries, penalties, rollout_rounds, ids)):
-
-
-       if id in with_second_rollouts and rollout_round == 0:
-           #this one has second rollout but isn't the second one, we aren't evaluating this but using the answer/reward from its second rollout
-           continue
-
-
-       answers = re.findall(r'FINAL ANSWER:\s*(.*?)(?=\.\s|\.?$)', predict)
-       if len(answers) > 0:
-           answers = answers[0]
-           evaluate_prompt = judge_prompt.replace("<question>", query).replace("<gt>", ground_truth).replace("<answer>", answers)
-           evaluate_indices.append(idx)
-           evaluate_batch.append(evaluate_prompt)
-
-
-       reward_by_id[id] = { "overall": 0, "accuracy": 0, "ignore": 0 }
-
-
-       '''scores.append(
-           {
-               "overall": 0,
-               #"penalty": penalty,
-               "accuracy": 0
-           }
-       )'''
-
-
-   results = batch_process(evaluate_batch)
-
-
-   for idx, result in enumerate(results):
-       penalty = penalties[evaluate_indices[idx]]
-       response = result["text"][0]
-       if extract_result(response):
-           id = ids[evaluate_indices[idx]]
-           reward_by_id[id]["overall"] = 1
-           reward_by_id[id]["accuracy"] = 1
-       else:
-           '''if penalty != 0: #tool has been used
-               scores[evaluate_indices[idx]]["overall"] = -0.5'''
-
-
-       #response = result["text"][0]
-       #print(extract_assistant_response(response))
-
-
-   scores = []
-
-
-   for idx, id in enumerate(ids):
-       #so we know what to ignore
-       if id in with_second_rollouts and rollout_rounds[idx] == 0:
-           k = reward_by_id[id].copy()
-           #k["ignore"] = 1
-           k["overall"] *= 5
-           scores.append(k)
-       #this may work since it does not screw anything significantly
-       elif id in with_second_rollouts and rollout_rounds[idx] == 1:
-           k = reward_by_id[id].copy()
-           #k["overall"] *= 10
-           scores.append(k)
-       elif penalties[idx] == -10:
-           #we penalize this situation
-           k = reward_by_id[id].copy()
-           k["overall"] = 0
-           k["accuracy"] = 0
-           scores.append(k)
-       else:
-           scores.append(reward_by_id[id])
-
-
-   return scores
+            host = str(config["host"]).strip()
+            config["url"] = f"http://{host}:7999/generate" if host else ""
+        config["headers"] = None
+
+    if not config["url"]:
+        raise RuntimeError(
+            "LLM judge is not configured. Set JUDGE_OPENROUTER_API_KEY/OPENROUTER_API_KEY "
+            "or provide JUDGE_HOST for the local judge service."
+        )
+    return config
+
+
+def _append_judge_log(prompts: List[str], results: List[Dict[str, object]]) -> None:
+    path = os.environ.get("JUDGE_LOG_PATH", "").strip()
+    if not path:
+        return
+    log_dir = os.path.dirname(path)
+    if log_dir:
+        os.makedirs(log_dir, exist_ok=True)
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with open(path, "a", encoding="utf-8") as file:
+        for prompt, result in zip(prompts, results):
+            payload = {
+                "time": timestamp,
+                "prompt": prompt,
+                "response": result.get("text", [""])[0] if isinstance(result, dict) else "",
+                "error": result.get("error") if isinstance(result, dict) else None,
+            }
+            file.write(json.dumps(payload, ensure_ascii=False) + "\n")
+
+
+def batch_process(batch: List[str]) -> List[Dict[str, object]]:
+    if not batch:
+        return []
+    config = _build_runtime_config()
+    results = asyncio.run(main(batch, config))
+    _append_judge_log(batch, results)
+    return results
+
+
+def _build_eval_batches(predicts: List[str], ground_truths: List[str], queries: List[str]):
+    with open("./judge/judge_prompt.txt", "r", encoding="utf-8") as file:
+        judge_prompt = file.read()
+
+    evaluate_indices = []
+    evaluate_batch = []
+    for idx, (predict, ground_truth, query) in enumerate(zip(predicts, ground_truths, queries)):
+        answer = extract_final_answer(predict)
+        if not answer:
+            continue
+        evaluate_prompt = judge_prompt.replace("<question>", query).replace("<gt>", ground_truth).replace("<answer>", answer)
+        evaluate_indices.append(idx)
+        evaluate_batch.append(evaluate_prompt)
+    return evaluate_indices, evaluate_batch
+
+
+def compute_score(
+    predicts: List[str],
+    ground_truths: List[str],
+    queries: List[str],
+    penalties: List[str],
+    format_weight: float = 0.1,
+) -> List[Dict[str, float]]:
+    scores = [{"overall": 0.0, "accuracy": 0.0} for _ in predicts]
+    evaluate_indices, evaluate_batch = _build_eval_batches(predicts, ground_truths, queries)
+    results = batch_process(evaluate_batch)
+
+    for idx, result in enumerate(results):
+        response = result.get("text", [""])[0] if isinstance(result, dict) else ""
+        if extract_result(response):
+            target_idx = evaluate_indices[idx]
+            scores[target_idx]["overall"] = 1.0
+            scores[target_idx]["accuracy"] = 1.0
+
+    return scores
+
+
+def compute_score_jc(
+    predicts: List[str],
+    ground_truths: List[str],
+    queries: List[str],
+    penalties: List[str],
+    format_weight: float = 0.1,
+) -> List[Dict[str, float]]:
+    scores = compute_score(predicts, ground_truths, queries, penalties, format_weight=format_weight)
+    for score, penalty in zip(scores, penalties):
+        score["tool_success"] = 1.0 if penalty == 1 else 0.0
+    return scores
+
+
+def compute_score_double(
+    predicts: List[str],
+    ground_truths: List[str],
+    queries: List[str],
+    penalties: List[str],
+    rollout_rounds: List[str],
+    ids: List[str],
+    format_weight: float = 0.1,
+) -> List[Dict[str, float]]:
+    selected = {}
+    for idx, sample_id in enumerate(ids):
+        if sample_id not in selected or str(rollout_rounds[idx]) == "1":
+            selected[sample_id] = idx
+
+    selected_indices = sorted(set(selected.values()))
+    selected_predicts = [predicts[idx] for idx in selected_indices]
+    selected_gts = [ground_truths[idx] for idx in selected_indices]
+    selected_queries = [queries[idx] for idx in selected_indices]
+    selected_penalties = [penalties[idx] for idx in selected_indices]
+    selected_scores = compute_score(
+        selected_predicts,
+        selected_gts,
+        selected_queries,
+        selected_penalties,
+        format_weight=format_weight,
+    )
+    score_by_idx = {idx: selected_scores[pos] for pos, idx in enumerate(selected_indices)}
+
+    scores = []
+    for idx, sample_id in enumerate(ids):
+        selected_idx = selected[sample_id]
+        score = dict(score_by_idx[selected_idx])
+        score["ignore"] = 0.0
+        scores.append(score)
+    return scores

@@ -1,0 +1,9 @@
+{
+  "openrouter_api_key": "set-via-JUDGE_OPENROUTER_API_KEY-instead",
+  "openrouter_model": "deepseek-v3.2",
+  "openrouter_base_url": "https://api.openai-proxy.org/v1/chat/completions",
+  "openrouter_http_referer": "",
+  "openrouter_app_title": "mini_chartqa",
+  "temperature": 0,
+  "max_tokens": 32
+}
