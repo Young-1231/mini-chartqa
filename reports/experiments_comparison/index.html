@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Mini ChartQA · 实验 1–5 对比与原理分析</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0b1226;
+  --bg-soft: #111c34;
+  --card: #182746;
+  --card-2: #1d2f57;
+  --border: #243b6e;
+  --text: #e7eef9;
+  --muted: #9bb0d0;
+  --accent: #38bdf8;
+  --accent-2: #f472b6;
+  --good: #34d399;
+  --warn: #fbbf24;
+  --bad:  #f87171;
+  --rule: #38bdf8;
+  --judge: #f472b6;
+  --notool: #facc15;
+  --neutral: #a78bfa;
+  --eval-rule: #60a5fa;
+  --eval-judge: #fb7185;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: linear-gradient(180deg, #060b1a 0%, #0b1226 35%, #0f172a 100%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans CN", sans-serif;
+  line-height: 1.65;
+  font-size: 15px;
+}
+header {
+  padding: 60px 24px 40px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(60% 80% at 30% 0%, rgba(56,189,248,0.18), transparent 60%),
+    radial-gradient(60% 80% at 70% 0%, rgba(244,114,182,0.18), transparent 60%),
+    radial-gradient(80% 100% at 50% 100%, rgba(167,139,250,0.10), transparent 70%);
+  position: relative;
+  overflow: hidden;
+}
+header h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, #e7eef9 0%, #38bdf8 50%, #f472b6 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+header .sub {
+  margin: 6px auto 0;
+  max-width: 880px;
+  color: var(--muted);
+  font-size: 15px;
+}
+header .meta {
+  margin-top: 18px;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: center;
+}
+header .pill {
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border);
+  padding: 5px 12px; border-radius: 999px; font-size: 12.5px;
+}
+main { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+nav.toc {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(11,18,38,0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex; gap: 14px; flex-wrap: wrap;
+  margin: -32px -24px 28px;
+}
+nav.toc a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+nav.toc a:hover { color: var(--text); background: var(--card); }
+section {
+  margin-bottom: 36px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  position: relative;
+}
+section h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  display: flex; align-items: center; gap: 10px;
+}
+section h2 .num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #0b1226; border-radius: 8px; font-weight: 700; font-size: 15px;
+}
+section h2 small { color: var(--muted); font-weight: 400; font-size: 13.5px; }
+section h3 { font-size: 16px; margin: 18px 0 6px; color: var(--text); }
+section .lead { color: var(--muted); margin: 4px 0 16px; }
+
+/* KPI grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 12px;
+}
+.kpi {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 15px;
+  position: relative;
+}
+.kpi::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 10px 10px 0 0;
+  opacity: 0.4;
+}
+.kpi.rule::before   { background: var(--rule); }
+.kpi.judge::before  { background: var(--judge); }
+.kpi.notool::before { background: var(--notool); }
+.kpi.eval-r::before { background: var(--eval-rule); }
+.kpi.eval-j::before { background: var(--eval-judge); }
+.kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi .delta { font-size: 11.5px; margin-top: 4px; color: var(--muted); }
+
+/* experiment cards */
+.exp-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px; margin-top: 12px;
+}
+.exp-card {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.exp-card:hover { transform: translateY(-2px); border-color: var(--muted); }
+.exp-card .tag {
+  display: inline-block; padding: 2px 8px; border-radius: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.exp-card.rule .tag    { background: rgba(56,189,248,0.22); color: var(--rule); }
+.exp-card.judge .tag   { background: rgba(244,114,182,0.22); color: var(--judge); }
+.exp-card.notool .tag  { background: rgba(250,204,21,0.22); color: var(--notool); }
+.exp-card.eval-r .tag  { background: rgba(96,165,250,0.22); color: var(--eval-rule); }
+.exp-card.eval-j .tag  { background: rgba(251,113,133,0.22); color: var(--eval-judge); }
+.exp-card h3 { margin: 0 0 4px; font-size: 16px; }
+.exp-card p  { margin: 0; color: var(--muted); font-size: 13px; }
+.exp-card ul { color: var(--muted); margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+.exp-card ul li { margin-bottom: 2px; }
+
+/* Architecture diagram */
+.arch {
+  margin: 18px 0 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 10px; align-items: stretch;
+}
+.arch-step {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 13px;
+  position: relative;
+  transition: border-color 0.2s;
+}
+.arch-step:hover { border-color: var(--accent); }
+.arch-step .arrow {
+  position: absolute;
+  right: -8px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 16px;
+  z-index: 1;
+}
+.arch-step:last-child .arrow { display: none; }
+.arch-step .num {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #0b1226;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 12px;
+}
+.arch-step h4 { font-size: 13.5px; margin: 6px 0 4px; }
+.arch-step p { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.55; }
+.arch-step code { font-size: 11.5px; }
+@media (max-width: 920px) {
+  .arch { grid-template-columns: 1fr 1fr; }
+  .arch-step:nth-child(2n) .arrow { display:none; }
+}
+
+/* Reward function comparison table */
+.reward-cmp {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;
+}
+@media (max-width: 920px) { .reward-cmp { grid-template-columns: 1fr; } }
+.reward-box {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.reward-box.rule  { border-left: 3px solid var(--rule); }
+.reward-box.judge { border-left: 3px solid var(--judge); }
+.reward-box h4 { margin: 0 0 6px; font-size: 14.5px; }
+.reward-box .formula {
+  background: var(--bg-soft); padding: 8px 12px; border-radius: 6px;
+  font-family: ui-monospace, monospace; font-size: 12.5px; color: #c7d2fe;
+  margin: 8px 0; line-height: 1.7;
+}
+.reward-box ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+
+/* Charts */
+.chart-wrap {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 14px 16px;
+  margin-top: 12px;
+  height: 360px;
+}
+.chart-wrap.tall { height: 420px; }
+.chart-wrap.short { height: 300px; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 920px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+table.cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+table.cmp th, table.cmp td {
+  padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left;
+}
+table.cmp th { color: var(--muted); font-weight: 600; background: var(--bg-soft); }
+table.cmp td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.cmp tr:hover { background: rgba(255,255,255,0.03); }
+
+.callout {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  padding: 12px 14px;
+  border-radius: 6px;
+  color: var(--muted);
+  margin-top: 12px;
+  font-size: 13.5px;
+}
+.callout strong { color: var(--text); }
+.callout.warn { border-color: var(--warn); }
+.callout.good { border-color: var(--good); }
+.callout.bad  { border-color: var(--bad); }
+
+code, .mono {
+  font-family: ui-monospace, SFMono-Regular, "Menlo", Consolas, monospace;
+  font-size: 12.5px; background: var(--bg-soft); padding: 1px 6px;
+  border-radius: 4px; color: #c7d2fe;
+}
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 6px; vertical-align: middle; }
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 28px 0 12px;
+  border-top: 1px solid var(--border);
+}
+.findings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 920px) { .findings { grid-template-columns: 1fr; } }
+.finding {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.finding h4 { margin: 0 0 8px; font-size: 14.5px; }
+.finding .badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; margin-left: 6px; letter-spacing: 0.4px;
+}
+.finding .badge.surprise { background: rgba(251,191,36,0.22); color: var(--warn); }
+.finding .badge.expected { background: rgba(52,211,153,0.22); color: var(--good); }
+.finding .badge.alert { background: rgba(248,113,113,0.22); color: var(--bad); }
+.finding p { margin: 0; color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini ChartQA · 实验 1–5 对比与原理分析</h1>
+  <p class="sub">基于 Qwen2.5-VL-3B + verl/EasyR1 + GRPO 的多模态工具 RL 训练系统。围绕 rule reward、LLM judge reward 与无工具 baseline 的训练 / 评测进行端到端对比，揭示工具调用率、训练成本与最终答题精度之间的取舍。</p>
+  <div class="meta">
+    <span class="pill">Qwen2.5-VL-3B-Instruct</span>
+    <span class="pill">4×H100 · TP=2</span>
+    <span class="pill">verl + EasyR1</span>
+    <span class="pill">GRPO + Clip-Higher + Online Filtering</span>
+    <span class="pill">vLLM rollout · FSDP BF16</span>
+    <span class="pill">train 14,344 / val 813 / test 826</span>
+  </div>
+</header>
+
+<main>
+  <nav class="toc">
+    <a href="#background">项目原理</a>
+    <a href="#arch">两阶段 Rollout</a>
+    <a href="#reward">两套 Reward</a>
+    <a href="#exps">5 个实验</a>
+    <a href="#summary">关键指标</a>
+    <a href="#training">训练 / 验证曲线</a>
+    <a href="#trainside">训练侧曲线</a>
+    <a href="#eval">test 评测</a>
+    <a href="#findings">关键发现</a>
+    <a href="#takeaway">结论</a>
+  </nav>
+
+  <!-- 1. Background -->
+  <section id="background">
+    <h2><span class="num">原</span>项目原理速览 <small>—— 视觉工具增强的多模态 RL</small></h2>
+    <p class="lead">Mini ChartQA 训练 VLM 在回答前主动生成视觉工具调用：先用 bbox 对图表 <em>highlight / mask / draw</em>，把编辑后的图像拼回第二轮 rollout，再让模型给出 <code>FINAL ANSWER</code>。outcome reward 决定整条 trajectory 是否被强化。其本质是把 ChartQA 的视觉定位问题从在线训练里剥离 —— 模型只学习"何时调工具、调哪个工具、选哪些行/列"，而不需要同时学习 bbox 检测。</p>
+
+    <div class="callout">
+      <strong>GRPO + DAPO 工程组合：</strong>
+      <code>n=5</code> 组内归一化优势 ·
+      <code>clip_low=0.2 / clip_high=0.3</code> 非对称 clip-higher（缓解过早熵坍塌） ·
+      <code>0.01 &lt; mean &lt; 0.99</code> 的 online filtering（跳过全错/全对组） ·
+      <code>kl_coef=0.01</code> low-var KL 约束 ·
+      vLLM eager rollout · FSDP BF16 actor/ref · 4×H100。
+      这一套组合是为了在 3B 多模态模型 + 4 卡环境下稳定跑出可解释的 outcome reward 训练曲线。
+    </div>
+  </section>
+
+  <!-- Architecture diagram -->
+  <section id="arch">
+    <h2><span class="num">流</span>两阶段 Rollout 架构</h2>
+    <p class="lead">所有训练实验都跑这套 5 步循环；区别只在第 5 步用 rule scorer 还是 LLM judge scorer，以及第 1 步的 prompt 是否包含工具说明（实验 3 不包含）。</p>
+    <div class="arch">
+      <div class="arch-step">
+        <span class="num">1</span><span class="arrow">▶</span>
+        <h4>第 1 轮 Rollout</h4>
+        <p>原图 + 问题 + <code>columns_bbox</code> / <code>rows_bbox</code> + 工具说明 → Qwen2.5-VL 输出 <code>ACTION 0</code> 代码块或直接答案。</p>
+      </div>
+      <div class="arch-step">
+        <span class="num">2</span><span class="arrow">▶</span>
+        <h4>解析 &amp; 执行</h4>
+        <p>Parser 提取 ```python``` 代码 → <code>get_second_rollout_batch</code> 在 worker 中以白名单包装函数运行；记录 <em>tool_call_ratio</em> / <em>success</em>。</p>
+      </div>
+      <div class="arch-step">
+        <span class="num">3</span><span class="arrow">▶</span>
+        <h4>图像编辑</h4>
+        <p>支持行 / 列的 <em>highlight</em>（半透明红色蒙版）、<em>mask</em>（直接遮黑）、<em>draw</em>（红框）；输出编辑后的 PIL 图像。</p>
+      </div>
+      <div class="arch-step">
+        <span class="num">4</span><span class="arrow">▶</span>
+        <h4>第 2 轮 Rollout</h4>
+        <p>把 <strong>原图 + 编辑图</strong> 作为 image_1 / image_2 + 上一轮 <code>OBSERVATION</code> 拼回 assistant 历史，让模型在增强视觉上下文上写出 <code>FINAL ANSWER</code>。</p>
+      </div>
+      <div class="arch-step">
+        <span class="num">5</span><span class="arrow">▶</span>
+        <h4>序列级 Reward</h4>
+        <p>仅在最后一个有效 token 写入 outcome reward，PPO/GRPO token-level 接口直接消费；reward function 由实验决定（rule 或 LLM judge）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reward functions -->
+  <section id="reward">
+    <h2><span class="num">奖</span>两套 Reward 的取舍</h2>
+    <div class="reward-cmp">
+      <div class="reward-box rule">
+        <h4 style="color:var(--rule)">Rule Reward · refocus.py</h4>
+        <p style="color:var(--muted); font-size:13px; margin:0;">从输出抽 <code>FINAL ANSWER:</code> → 数字/文本归一化 → 多答案集合最佳匹配，结果 clamp 到 [0,1]。便宜、可复现、毫秒级，但<strong>近义/格式</strong>容易判错。</p>
+        <div class="formula">
+overall = best_match(pred_set, gt_set) / |gt_set|<br>
+accuracy = 1.0 if overall ≥ 1.0 else 0.0<br>
+sim(a,b) = 1 - |a-b| / max(|a|,|b|)  &nbsp;(数字)
+        </div>
+        <ul>
+          <li>支持 <code>$ €</code> 货币、<code>%</code>、千分逗号、<code>||</code> 多答案</li>
+          <li>非数字做大小写 / 空白 / 标点归一</li>
+          <li>无 LLM 调用 → 单 step 仅毫秒级 CPU</li>
+        </ul>
+      </div>
+      <div class="reward-box judge">
+        <h4 style="color:var(--judge)">LLM Judge Reward · refocus_llm.py</h4>
+        <p style="color:var(--muted); font-size:13px; margin:0;">把 (question, gt, answer) 套入 <code>judge_prompt.txt</code> → 调用 deepseek-v3.2 → 解析 <code>&lt;|YES|&gt;/&lt;|NO|&gt;</code> 二值 reward。能容忍同义/语序差异，但慢、贵、依赖 API 稳定。</p>
+        <div class="formula">
+async fetch(prompt) → "&lt;|YES|&gt;" or "&lt;|NO|&gt;"<br>
+overall = accuracy = 1.0 if YES else 0.0<br>
+判官响应写 <code>judge_responses.jsonl</code> 便于复核
+        </div>
+        <ul>
+          <li>aiohttp 异步 32 并发 + 重试 + 超时</li>
+          <li>API key 优先从环境变量读，仓库不留密钥</li>
+          <li>每 batch ≈ 8–16 个 LLM 调用 → 训练慢、有 token 成本</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 experiments -->
+  <section id="exps">
+    <h2><span class="num">5</span>5 个实验是什么 <small>—— 同数据，不同 reward / prompt / split</small></h2>
+    <p class="lead">所有实验共享 <code>train_full (14,344)</code> · <code>val_full (813)</code> · <code>test_full (826)</code>。差别只在 reward 类型、prompt 模板（是否提供工具说明），以及评测 split。</p>
+    <div class="exp-grid">
+      <div class="exp-card rule">
+        <span class="tag">实验 1 · 主训练</span>
+        <h3>mini_chartQA_rule_reward</h3>
+        <p>工具 RL + rule reward。最便宜的训练循环，作为 reward 设计与速度 baseline。</p>
+        <ul>
+          <li>chartQA.jinja · ROLLOUT_N=5</li>
+          <li>save_freq=5, val_freq=2</li>
+          <li>checkpoint 最高：<code>global_step_65</code></li>
+        </ul>
+      </div>
+      <div class="exp-card judge">
+        <span class="tag">实验 2 · 主训练</span>
+        <h3>mini_chartQA_llm_judge_reward</h3>
+        <p>同架构 + LLM judge reward。语义评估，每步要批量请求 OpenRouter，成本和延迟显著上升。</p>
+        <ul>
+          <li>chartQA.jinja · JUDGE=deepseek-v3.2</li>
+          <li>异步 32 并发 + 写 judge_responses.jsonl</li>
+          <li>checkpoint 最高：<code>global_step_215</code></li>
+        </ul>
+      </div>
+      <div class="exp-card notool">
+        <span class="tag">实验 3 · 消融</span>
+        <h3>mini_chartQA_no_tool_rule_reward</h3>
+        <p>同 rule reward，但 prompt 切到 <code>chartQA_no_tool.jinja</code>，禁止工具/代码/分多轮。隔离"工具调用链路"的边际贡献。</p>
+        <ul>
+          <li>FORMAT_PROMPT=chartQA_no_tool.jinja</li>
+          <li>tool_call_ratio 期望恒为 0</li>
+          <li>checkpoint 最高：<code>global_step_105</code></li>
+        </ul>
+      </div>
+      <div class="exp-card eval-r">
+        <span class="tag">实验 4 · 评测</span>
+        <h3>rule_reward_test_eval</h3>
+        <p><code>VAL_ONLY=true</code> 加载实验 1 的 ckpt 65，在 <strong>test_full</strong> 上跑一遍 rollout + rule scorer，无梯度。</p>
+        <ul>
+          <li>VAL_FILES=test_full.parquet</li>
+          <li>LOAD_CHECKPOINT_PATH=…/global_step_65</li>
+          <li>评测保持 N_GPUS=4（FSDP 分片）</li>
+        </ul>
+      </div>
+      <div class="exp-card eval-j">
+        <span class="tag">实验 5 · 评测</span>
+        <h3>llm_judge_test_eval</h3>
+        <p>同上但加载实验 2 的 ckpt 215 + 用 LLM judge 打分。一次评测 ≈ 826 题 × 1 judge 调用。</p>
+        <ul>
+          <li>VAL_FILES=test_full.parquet</li>
+          <li>REWARD_TYPE=llm_batch</li>
+          <li>判官响应写入 judge_responses.jsonl</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPI summary -->
+  <section id="summary">
+    <h2><span class="num">概</span>关键指标速览</h2>
+    <p class="lead">三个训练实验取最后一次 val 记录，两个评测实验取 test 上唯一的一次结果。所有 reward 已 clamp 到 <code>[0,1]</code>。</p>
+    <div class="grid" id="kpi"></div>
+
+    <h3>训练全表</h3>
+    <table class="cmp" id="train-table"><thead></thead><tbody></tbody></table>
+
+    <h3>test split 评测全表</h3>
+    <table class="cmp" id="eval-table"><thead></thead><tbody></tbody></table>
+  </section>
+
+  <!-- Validation curves -->
+  <section id="training">
+    <h2><span class="num">曲</span>验证曲线 <small>—— val_freq=2 的密集采样</small></h2>
+    <p class="lead">只取"产出最终评测 checkpoint 的那次 run"——实验 1 取 May 1 run（产出 step 65 ckpt），实验 2 取 May 1 run（产出 step 215 ckpt），实验 3 是单次 run（产出 step 105 ckpt）。每个 EXPERIMENT_NAME 下都是从 base model 重新开始（<code>LOAD_CHECKPOINT_PATH=null</code>），不是续训。</p>
+
+    <div class="legend-row">
+      <span><span class="legend-dot" style="background:var(--rule)"></span>实验 1 · Rule reward</span>
+      <span><span class="legend-dot" style="background:var(--judge)"></span>实验 2 · LLM judge reward</span>
+      <span><span class="legend-dot" style="background:var(--notool)"></span>实验 3 · No-tool baseline</span>
+      <span><span class="legend-dot" style="background:var(--eval-rule)"></span>实验 4 · test 评测点</span>
+      <span><span class="legend-dot" style="background:var(--eval-judge)"></span>实验 5 · test 评测点</span>
+    </div>
+
+    <div class="chart-wrap tall"><canvas id="ch_acc"></canvas></div>
+    <div class="row-2">
+      <div class="chart-wrap"><canvas id="ch_overall"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_gap"></canvas></div>
+    </div>
+    <div class="row-2">
+      <div class="chart-wrap"><canvas id="ch_tool_ratio"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_tool_succ"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Train-side curves -->
+  <section id="trainside">
+    <h2><span class="num">训</span>训练侧曲线 <small>—— SwanLab 记录的训练时指标</small></h2>
+    <p class="lead">SwanLab 在训练中按 batch 抽样记录，比 val 频率更稀疏，但能直接反映"模型生成的长度、训练 reward 趋势、单步耗时"等真实成本指标。</p>
+
+    <div class="row-2">
+      <div class="chart-wrap"><canvas id="ch_train_reward"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_resp_len"></canvas></div>
+    </div>
+    <div class="row-2">
+      <div class="chart-wrap short"><canvas id="ch_time_step"></canvas></div>
+      <div class="chart-wrap short"><canvas id="ch_grad_norm"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Test eval -->
+  <section id="eval">
+    <h2><span class="num">测</span>test split 评测对比 <small>—— 实验 4 vs 实验 5</small></h2>
+    <p class="lead">同一 test_full（826 题），分别用 rule scorer 和 LLM judge scorer 评估两条训练路径产出的 checkpoint。</p>
+    <div class="row-2">
+      <div class="chart-wrap"><canvas id="ch_test_acc"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_test_tool"></canvas></div>
+    </div>
+    <div class="callout warn">
+      <strong>口径提醒：</strong>
+      实验 4 的 <em>accuracy_reward = 严格全对 (rule)</em>，
+      实验 5 的 <em>accuracy_reward = LLM judge 二值 YES</em>。
+      两个数字 <strong>不能直接相减</strong>，但可以对照各自 reward 体系下 checkpoint 的"答题率"和工具行为。
+      理想情况下应当用同一 scorer 评估两套 checkpoint —— 这也是后续实验该补的对角实验。
+    </div>
+  </section>
+
+  <!-- Findings -->
+  <section id="findings">
+    <h2><span class="num">析</span>关键发现</h2>
+    <div class="findings">
+
+      <div class="finding">
+        <h4>A. rule 与 LLM judge 起点接近，但路径不同<span class="badge expected">符合预期</span></h4>
+        <p>val 全对率起点：rule 0.51、judge 0.50。214 步后 judge 抬到 0.60（+10pp），rule 仅 68 步抬到 0.56（+5pp）。judge 评估更宽松（容忍格式/语序），所以同样的回答更容易拿到 reward，但训练成本是 rule 的若干倍——以 step 数作为横轴去比较反而对 rule 不公平。</p>
+      </div>
+
+      <div class="finding">
+        <h4>B. 工具调用率持续下滑<span class="badge expected">可解释</span></h4>
+        <p>tool_call_ratio：rule 0.82 → 0.77（-5pp），judge 0.82 → 0.67（-15pp）。模型在 reward 反馈下越来越倾向"能不调工具就不调"。judge 这边掉得更猛——judge 对"漏调用工具"完全无惩罚，所以模型快速学会跳过 tool，把所有任务变成"看图直接答"。</p>
+      </div>
+
+      <div class="finding">
+        <h4>C. No-tool baseline 居然反而强 <span class="badge surprise">出乎意料</span></h4>
+        <p>val 全对率从 0.28 一路升到 0.65（+37pp），val overall 升到 0.85，远超工具 RL 的对应数字。但 response_length/mean 从 33 token 压缩到 11 token——模型学会"尽量短"，因为 rule reward 对"能匹配上的数字 token"给的相对分更高。</p>
+      </div>
+
+      <div class="finding">
+        <h4>D. 这是典型的 reward hacking <span class="badge alert">需修复</span></h4>
+        <p>rule reward 没有显式惩罚"在没看清图就猜数字"，而 ChartQA 的答案分布让"只输出一个数字"的命中率远高于工具调用 + 长推理链路。无工具 baseline 的"高分"不能解读为"模型不需要工具"，它揭示的是 <em>rule reward 的 shortcut 漏洞</em>。</p>
+      </div>
+
+      <div class="finding">
+        <h4>E. test 上的差距大幅缩小<span class="badge expected">符合预期</span></h4>
+        <p>实验 4 (rule@65 在 test 上)：accuracy 0.424、overall 0.588、tool_ratio 0.757。实验 5 (judge@215 在 test 上)：accuracy 0.452、tool_ratio 0.696。在 test 上 acc 都比 val 掉 8–10pp，主要是分布偏移；judge ckpt 工具调用率比 rule 低 6pp，与训练曲线趋势一致。</p>
+      </div>
+
+      <div class="finding">
+        <h4>F. judge 实验 wall-clock 更慢<span class="badge expected">符合预期</span></h4>
+        <p>SwanLab 上 perf/time_per_step：rule 后期 ~150–160s，judge 后期 ~130–155s 训练 + 网络调用 (validation 单次 530–770s 含 LLM judge 调用)。所以 rule 单卡-小时跑 step 更多，但 judge 在每个 step 上学到的 reward 信号语义更准。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Takeaway -->
+  <section id="takeaway">
+    <h2><span class="num">结</span>结论与后续</h2>
+    <ul style="color:var(--muted); font-size:14px; padding-left:20px;">
+      <li><strong style="color:var(--text)">reward 设计是头号瓶颈</strong>。当 reward 可被"短答案猜测"绕过时，工具 RL 在 val 上看起来比 no-tool baseline 弱；这是 reward 体系的取舍，不是模型能力的取舍。</li>
+      <li><strong style="color:var(--text)">test split 才是真考核</strong>。在 test_full 这个 OOD 集合上，rule@65 拿到 acc=0.424 / overall=0.588，judge@215 拿到 acc=0.452，都比 val 上的对应数字低 8–10pp，说明分布偏移真实存在；但工具 RL 的 ckpt 仍然保留了 ~70% 的工具调用率，说明结构化先验没有被完全 reward-hacked 掉。</li>
+      <li><strong style="color:var(--text)">下一步建议</strong>
+        <ol style="margin-top:6px; color:var(--muted)">
+          <li>给 rule reward 加"输出长度阈值 / 必须经过 ACTION 0 才给满分"的惩罚项，堵住短答案 shortcut。</li>
+          <li>在 test 上对同一 checkpoint 跑 <em>两套</em> reward 评测（对角实验），对齐 rule 和 judge 的口径。</li>
+          <li>抽样 <code>judge_responses.jsonl</code> 看 judge 是否对"答了但不规范"过严，再用 deepseek 自反思修正 judge prompt。</li>
+          <li>把 <em>tool_call_ratio</em>、<em>tool_call_success_rate</em> 加入 reward shaping，做一组 "outcome + tool-shaped" 的对照实验。</li>
+        </ol>
+      </li>
+    </ul>
+  </section>
+
+  <footer>
+    数据生成自 <code>experiments/&lt;name&gt;/latest/swanlab/run-*/backup.swanlab</code> + <code>logs/*.log</code> ·
+    Mini ChartQA · 内部分析报告 · 仅展示，未写回模型/数据。
+  </footer>
+</main>
+
+<script>
+const COLORS = {
+  rule:    { line:'#38bdf8', fill:'rgba(56,189,248,0.18)' },
+  judge:   { line:'#f472b6', fill:'rgba(244,114,182,0.18)' },
+  notool:  { line:'#facc15', fill:'rgba(250,204,21,0.18)' },
+  eval_r:  { line:'#60a5fa', fill:'rgba(96,165,250,0.30)' },
+  eval_j:  { line:'#fb7185', fill:'rgba(251,113,133,0.30)' },
+};
+
+let DATA = null;
+let TRAIN_DATA = null;
+
+async function loadData() {
+  const [r1, r2] = await Promise.all([
+    fetch('metrics.json').then(r => r.json()),
+    fetch('training_metrics.json').then(r => r.json()).catch(() => null),
+  ]);
+  DATA = r1;
+  TRAIN_DATA = r2 || {};
+  buildKpis();
+  buildTables();
+  buildValCharts();
+  buildTrainCharts();
+  buildTestCharts();
+}
+
+function pickLast(series, key) {
+  for (let i = series.length - 1; i >= 0; i--) {
+    if (series[i][key] != null) return series[i];
+  }
+  return null;
+}
+function fmt(v, d=3) { return (v == null) ? '—' : (typeof v === 'number' ? v.toFixed(d) : v); }
+
+function buildKpis() {
+  const ruleSeries  = DATA.rule_reward.merged;
+  const judgeSeries = DATA.llm_judge_reward.merged;
+  const noToolSeries= DATA.no_tool_rule_reward.merged;
+  const ruleEval    = DATA.rule_reward_test_eval.val;
+  const judgeEval   = DATA.llm_judge_test_eval.val;
+
+  const ruleLast  = pickLast(ruleSeries,  'accuracy_reward') || ruleSeries[ruleSeries.length-1];
+  const judgeLast = pickLast(judgeSeries, 'accuracy_reward') || judgeSeries[judgeSeries.length-1];
+  const noToolLast= pickLast(noToolSeries,'accuracy_reward') || noToolSeries[noToolSeries.length-1];
+  const noToolFirst = noToolSeries[0];
+
+  const cards = [
+    { cls:'rule',   label:'实验 1 · rule val acc (last)',  value: fmt(ruleLast.accuracy_reward),  delta:`step ${ruleLast.step} · 主 run（May 1）` },
+    { cls:'judge',  label:'实验 2 · judge val acc (last)', value: fmt(judgeLast.accuracy_reward), delta:`step ${judgeLast.step} · 主 run（May 1）` },
+    { cls:'notool', label:'实验 3 · no-tool val acc',      value: fmt(noToolLast.accuracy_reward),delta:`${fmt(noToolFirst.accuracy_reward)} → ${fmt(noToolLast.accuracy_reward)} · step ${noToolLast.step}` },
+    { cls:'eval-r', label:'实验 4 · rule on test (acc)',   value: fmt(ruleEval.accuracy_reward),  delta:'ckpt @ step 65 · rule scorer' },
+    { cls:'eval-j', label:'实验 5 · judge on test (acc)',  value: fmt(judgeEval.accuracy_reward), delta:'ckpt @ step 215 · LLM judge' },
+    { cls:'rule',   label:'实验 1 · val tool_call_ratio',  value: fmt(ruleLast.tool_call_ratio),  delta:`${fmt(ruleSeries[0].tool_call_ratio)} → ${fmt(ruleLast.tool_call_ratio)}` },
+    { cls:'judge',  label:'实验 2 · val tool_call_ratio',  value: fmt(judgeLast.tool_call_ratio), delta:`${fmt(judgeSeries[0].tool_call_ratio)} → ${fmt(judgeLast.tool_call_ratio)}` },
+    { cls:'eval-r', label:'实验 4 · test tool_call_ratio', value: fmt(ruleEval.tool_call_ratio),  delta:'rule ckpt 在 test 上的工具调用率' },
+  ];
+  const grid = document.getElementById('kpi');
+  grid.innerHTML = cards.map(c => `
+    <div class="kpi ${c.cls}">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+      <div class="delta">${c.delta}</div>
+    </div>
+  `).join('');
+}
+
+function buildTables() {
+  const t = document.getElementById('train-table');
+  t.tHead.innerHTML = `<tr>
+    <th>实验</th><th>reward</th><th>prompt</th>
+    <th class="num">最远 step</th>
+    <th class="num">val acc<sub>start</sub></th>
+    <th class="num">val acc<sub>last</sub></th>
+    <th class="num">Δ acc</th>
+    <th class="num">val overall<sub>last</sub></th>
+    <th class="num">tool_ratio start→last</th>
+    <th class="num">tool_succ<sub>last</sub></th>
+  </tr>`;
+
+  function row(name, label, kind, prompt) {
+    const series = DATA[name].merged;
+    const first = series[0]; const last = series[series.length - 1];
+    const tag = kind === 'rule'  ? `<span style="color:${COLORS.rule.line}">●</span>`
+              : kind === 'judge' ? `<span style="color:${COLORS.judge.line}">●</span>`
+              :                    `<span style="color:${COLORS.notool.line}">●</span>`;
+    const dAcc = (last.accuracy_reward!=null && first.accuracy_reward!=null) ? (last.accuracy_reward - first.accuracy_reward) : null;
+    return `<tr>
+      <td>${tag} ${label}</td>
+      <td>${kind==='judge'?'LLM judge':'rule'}</td>
+      <td><code>${prompt}</code></td>
+      <td class="num">${last.step}</td>
+      <td class="num">${fmt(first.accuracy_reward)}</td>
+      <td class="num">${fmt(last.accuracy_reward)}</td>
+      <td class="num" style="color:${dAcc>0?'var(--good)':dAcc<0?'var(--bad)':'var(--muted)'}">${dAcc==null?'—':(dAcc>=0?'+':'')+fmt(dAcc)}</td>
+      <td class="num">${fmt(last.overall_reward)}</td>
+      <td class="num">${fmt(first.tool_call_ratio)} → ${fmt(last.tool_call_ratio)}</td>
+      <td class="num">${fmt(last.tool_call_success_rate)}</td>
+    </tr>`;
+  }
+  t.tBodies[0].innerHTML = [
+    row('rule_reward',         '实验 1 · rule_reward',          'rule',  'chartQA.jinja'),
+    row('llm_judge_reward',    '实验 2 · llm_judge_reward',     'judge', 'chartQA.jinja'),
+    row('no_tool_rule_reward', '实验 3 · no_tool_rule_reward',  'notool','chartQA_no_tool.jinja'),
+  ].join('');
+
+  const e = document.getElementById('eval-table');
+  e.tHead.innerHTML = `<tr>
+    <th>实验</th><th>reward scorer</th><th>checkpoint</th>
+    <th class="num">accuracy</th><th class="num">overall</th>
+    <th class="num">tool_ratio</th><th class="num">tool_succ</th>
+  </tr>`;
+  const r4 = DATA.rule_reward_test_eval.val;
+  const r5 = DATA.llm_judge_test_eval.val;
+  e.tBodies[0].innerHTML = [
+    `<tr>
+      <td><span style="color:${COLORS.eval_r.line}">●</span> 实验 4 · rule on test</td>
+      <td>rule (refocus.py)</td>
+      <td><code>mini_chartQA_rule_reward / global_step_65</code></td>
+      <td class="num">${fmt(r4.accuracy_reward)}</td>
+      <td class="num">${fmt(r4.overall_reward)}</td>
+      <td class="num">${fmt(r4.tool_call_ratio)}</td>
+      <td class="num">${fmt(r4.tool_call_success_rate)}</td>
+    </tr>`,
+    `<tr>
+      <td><span style="color:${COLORS.eval_j.line}">●</span> 实验 5 · judge on test</td>
+      <td>LLM judge (deepseek-v3.2)</td>
+      <td><code>mini_chartQA_llm_judge_reward / global_step_215</code></td>
+      <td class="num">${fmt(r5.accuracy_reward)}</td>
+      <td class="num">${fmt(r5.overall_reward)}</td>
+      <td class="num">${fmt(r5.tool_call_ratio)}</td>
+      <td class="num">${fmt(r5.tool_call_success_rate)}</td>
+    </tr>`,
+  ].join('');
+}
+
+function makeDataset(label, color, fill, data, options={}) {
+  return Object.assign({
+    label, data,
+    parsing: { xAxisKey: 'x', yAxisKey: 'y' },
+    borderColor: color,
+    backgroundColor: fill,
+    borderWidth: 2,
+    pointRadius: 1.6,
+    pointBackgroundColor: color,
+    tension: 0.25,
+    fill: false,
+    spanGaps: true,
+  }, options);
+}
+function pts(series, key) {
+  return series.filter(p => p[key] != null).map(p => ({ x: p.step, y: p[key] }));
+}
+function ptsArr(arr) { return arr.map(([x,y]) => ({x, y})); }
+
+function lineOptions({title, ymin=0, ymax=1, yLabel}) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend:  { labels: { color: '#e7eef9', font: { size: 11 } } },
+      title:   title ? { display: true, text: title, color: '#e7eef9', font: { size: 13 } } : { display: false },
+      tooltip: { mode: 'nearest', intersect: false, callbacks: { label: ctx => `${ctx.dataset.label}: ${typeof ctx.parsed.y==='number'?ctx.parsed.y.toFixed(3):ctx.parsed.y}` } },
+    },
+    interaction: { mode: 'nearest', intersect: false },
+    scales: {
+      x: { type: 'linear', title: { display: true, text: 'global_step', color: '#9bb0d0' },
+           grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9bb0d0' } },
+      y: { min: ymin, max: ymax, title: { display: !!yLabel, text: yLabel, color: '#9bb0d0' },
+           grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
+    },
+  };
+}
+
+function buildValCharts() {
+  const rule = DATA.rule_reward.merged;
+  const judge= DATA.llm_judge_reward.merged;
+  const nt   = DATA.no_tool_rule_reward.merged;
+  const r4   = DATA.rule_reward_test_eval;
+  const r5   = DATA.llm_judge_test_eval;
+
+  // 1. accuracy
+  new Chart(document.getElementById('ch_acc'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · val/accuracy_reward',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'accuracy_reward')),
+      makeDataset('实验2 · judge · val/accuracy_reward', COLORS.judge.line, COLORS.judge.fill, pts(judge,'accuracy_reward')),
+      makeDataset('实验3 · no-tool · val/accuracy_reward', COLORS.notool.line, COLORS.notool.fill, pts(nt,'accuracy_reward')),
+      makeDataset('实验4 · rule@65 (test)',  COLORS.eval_r.line, COLORS.eval_r.fill,
+        [{x:r4.step, y:r4.val.accuracy_reward}], { showLine:false, pointRadius:8, pointStyle:'rectRot', borderWidth:3 }),
+      makeDataset('实验5 · judge@215 (test)', COLORS.eval_j.line, COLORS.eval_j.fill,
+        [{x:r5.step, y:r5.val.accuracy_reward}], { showLine:false, pointRadius:8, pointStyle:'triangle', borderWidth:3 }),
+    ]},
+    options: lineOptions({ title:'val/accuracy_reward 随训练 step 变化（实验 1/2/3）+ test 评测点（实验 4/5）', yLabel:'accuracy_reward (严格全对率, 0-1)'}),
+  });
+
+  // 2. overall
+  new Chart(document.getElementById('ch_overall'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · val/overall_reward',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'overall_reward')),
+      makeDataset('实验2 · judge · val/overall_reward', COLORS.judge.line, COLORS.judge.fill, pts(judge,'overall_reward')),
+      makeDataset('实验3 · no-tool · val/overall_reward', COLORS.notool.line, COLORS.notool.fill, pts(nt,'overall_reward')),
+    ]},
+    options: lineOptions({ title:'val/overall_reward (含部分分)', yLabel:'overall_reward (0-1)' }),
+  });
+
+  // 3. gap = overall - accuracy (rule only, judge always 0)
+  const ruleGap = rule.filter(p => p.overall_reward!=null && p.accuracy_reward!=null)
+                       .map(p => ({x: p.step, y: p.overall_reward - p.accuracy_reward}));
+  const ntGap = nt.filter(p => p.overall_reward!=null && p.accuracy_reward!=null)
+                  .map(p => ({x: p.step, y: p.overall_reward - p.accuracy_reward}));
+  new Chart(document.getElementById('ch_gap'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · overall − accuracy',  COLORS.rule.line,  COLORS.rule.fill,  ruleGap),
+      makeDataset('实验3 · no-tool · overall − accuracy', COLORS.notool.line, COLORS.notool.fill, ntGap),
+    ]},
+    options: lineOptions({ title:'部分分缺口 (overall − accuracy)，揭示 rule reward 给了多少近似分', ymin:0, ymax:0.4, yLabel:'reward gap' }),
+  });
+
+  // 4. tool_call_ratio
+  new Chart(document.getElementById('ch_tool_ratio'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · tool_call_ratio',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'tool_call_ratio')),
+      makeDataset('实验2 · judge · tool_call_ratio', COLORS.judge.line, COLORS.judge.fill, pts(judge,'tool_call_ratio')),
+      makeDataset('实验3 · no-tool · tool_call_ratio', COLORS.notool.line, COLORS.notool.fill, pts(nt,'tool_call_ratio')),
+    ]},
+    options: lineOptions({ title:'val/tool_call_ratio (调用工具的比例)', yLabel:'tool_call_ratio' }),
+  });
+
+  // 5. tool_call_success_rate
+  new Chart(document.getElementById('ch_tool_succ'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · tool_call_success_rate',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'tool_call_success_rate')),
+      makeDataset('实验2 · judge · tool_call_success_rate', COLORS.judge.line, COLORS.judge.fill, pts(judge,'tool_call_success_rate')),
+    ]},
+    options: lineOptions({ title:'val/tool_call_success_rate (调用工具时合法/可执行的比例)', ymin:0.6, ymax:0.95, yLabel:'success rate' }),
+  });
+}
+
+function buildTrainCharts() {
+  if (!TRAIN_DATA) return;
+  const ruleT  = TRAIN_DATA.rule_reward         || {};
+  const judgeT = TRAIN_DATA.llm_judge_reward    || {};
+  const ntT    = TRAIN_DATA.no_tool_rule_reward || {};
+
+  // train reward overall
+  new Chart(document.getElementById('ch_train_reward'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · reward/overall',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['reward/overall']  || [])),
+      makeDataset('实验2 · judge · reward/overall', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['reward/overall'] || [])),
+      makeDataset('实验3 · no-tool · reward/overall', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['reward/overall'] || [])),
+    ]},
+    options: lineOptions({ title:'训练时 reward/overall（每 batch 抽样）', yLabel:'reward/overall (0-1)' }),
+  });
+
+  // response_length/mean (key chart for the no-tool collapse)
+  new Chart(document.getElementById('ch_resp_len'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · response_length/mean',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['response_length/mean']  || [])),
+      makeDataset('实验2 · judge · response_length/mean', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['response_length/mean'] || [])),
+      makeDataset('实验3 · no-tool · response_length/mean', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['response_length/mean'] || [])),
+    ]},
+    options: lineOptions({ title:'response_length/mean — no-tool 因 reward hacking 显著坍塌', ymin:0, ymax:200, yLabel:'token 数' }),
+  });
+
+  // perf/time_per_step
+  new Chart(document.getElementById('ch_time_step'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · perf/time_per_step',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['perf/time_per_step']  || [])),
+      makeDataset('实验2 · judge · perf/time_per_step', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['perf/time_per_step'] || [])),
+      makeDataset('实验3 · no-tool · perf/time_per_step', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['perf/time_per_step'] || [])),
+    ]},
+    options: lineOptions({ title:'perf/time_per_step (秒)', ymin:0, ymax:1100, yLabel:'秒' }),
+  });
+
+  // actor/grad_norm
+  new Chart(document.getElementById('ch_grad_norm'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('实验1 · rule · actor/grad_norm',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['actor/grad_norm']  || [])),
+      makeDataset('实验2 · judge · actor/grad_norm', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['actor/grad_norm'] || [])),
+      makeDataset('实验3 · no-tool · actor/grad_norm', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['actor/grad_norm'] || [])),
+    ]},
+    options: lineOptions({ title:'actor/grad_norm（训练稳定性）', ymin:0, ymax:25, yLabel:'grad norm' }),
+  });
+}
+
+function buildTestCharts() {
+  const r4 = DATA.rule_reward_test_eval.val;
+  const r5 = DATA.llm_judge_test_eval.val;
+  // test acc / overall bar
+  new Chart(document.getElementById('ch_test_acc'), {
+    type: 'bar',
+    data: {
+      labels: ['accuracy_reward', 'overall_reward'],
+      datasets: [
+        { label: '实验4 · rule@65',   data: [r4.accuracy_reward, r4.overall_reward],
+          backgroundColor: COLORS.eval_r.fill, borderColor: COLORS.eval_r.line, borderWidth: 2 },
+        { label: '实验5 · judge@215', data: [r5.accuracy_reward, r5.overall_reward],
+          backgroundColor: COLORS.eval_j.fill, borderColor: COLORS.eval_j.line, borderWidth: 2 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#e7eef9' } },
+        title:  { display: true, text: 'test 上的答题分（注意 reward scorer 不同）', color: '#e7eef9', font: { size: 13 } },
+        tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}` } },
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9bb0d0' } },
+        y: { min:0, max:1, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
+      },
+    },
+  });
+  new Chart(document.getElementById('ch_test_tool'), {
+    type: 'bar',
+    data: {
+      labels: ['tool_call_ratio', 'tool_call_success_rate'],
+      datasets: [
+        { label: '实验4 · rule@65',   data: [r4.tool_call_ratio, r4.tool_call_success_rate],
+          backgroundColor: COLORS.eval_r.fill, borderColor: COLORS.eval_r.line, borderWidth: 2 },
+        { label: '实验5 · judge@215', data: [r5.tool_call_ratio, r5.tool_call_success_rate],
+          backgroundColor: COLORS.eval_j.fill, borderColor: COLORS.eval_j.line, borderWidth: 2 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#e7eef9' } },
+        title:  { display: true, text: 'test 上的工具行为', color: '#e7eef9', font: { size: 13 } },
+        tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}` } },
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9bb0d0' } },
+        y: { min:0, max:1, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
+      },
+    },
+  });
+}
+
+loadData();
+</script>
+</body>
+</html>

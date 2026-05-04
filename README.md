@@ -45,12 +45,22 @@ bash train.sh
 
 ## 实验命令
 
-ACP 上的完整启动命令统一维护在 `acp-commands/1.md`，包括：
+ACP 上的完整启动命令分两批维护：
 
-- rule reward 工具 RL 主实验
-- LLM judge reward 工具 RL 主实验
-- 无工具 prompt baseline
-- checkpoint 在 test split 上的 rule/LLM judge 评测
+- `acp-commands/1.md` — **v1 实验 1–5**（rule reward 主实验、LLM judge reward 主实验、无工具 prompt baseline、两个 checkpoint 在 test split 上的评测）。
+- `acp-commands/2.md` — **v2 实验 6–9**（reward 升级为 [`examples/reward_function/refocus_v2.py`](examples/reward_function/refocus_v2.py)，加入 tool shaping / length floor / format gate；含一组 test 上的对照评测）。
+
+设计动机和 reward 形状解释见 [docs/v2_design.md](docs/v2_design.md)，跨实验分析与图表见 [reports/experiments_comparison/index.html](reports/experiments_comparison/index.html)。
+
+## v2 reward 升级要点
+
+针对 v1 实验 1–5 暴露的三个问题（短答案 shortcut / tool_call_ratio 单调下滑 / 格式漂移），v2 在保持 outcome reward 主导地位的前提下加了三个**便宜、可解释、可关停**的过程信号：
+
+- `delta_format` —— 缺 `FINAL ANSWER` / `TERMINATE` 时软扣分（最多 5%）
+- `delta_length` —— 没用工具且回答太短时（< 20 tokens）软扣分
+- `delta_tool` —— 工具合法执行 + 答案至少半对时给 +5%；工具调用失败扣 5%
+
+每条都可以通过 `REFOCUS_V2_*` 环境变量单独关掉（设为 0），方便消融实验。完整字段表与默认值在 `examples/reward_function/refocus_v2.py:ShapingConfig`。
 
 ## 版本管理
 
@@ -66,10 +76,35 @@ ACP 上的完整启动命令统一维护在 `acp-commands/1.md`，包括：
 
 judge API key 不应写入仓库。LLM judge 优先从 `JUDGE_OPENROUTER_API_KEY` 或 `OPENROUTER_API_KEY` 读取密钥；本地私有配置可写入被忽略的 `judge/judge_info.local.json`。
 
-## 快速检查
+## 快速检查（CPU-only）
 
 ```bash
-python3 -m unittest discover -s tests
-python3 -m py_compile examples/reward_function/refocus.py examples/reward_function/refocus_llm.py data/preprocess.py
+bash scripts/validate.sh
+```
+
+`validate.sh` 一次性跑 5 个 stage：`py_compile`、`bash -n`、`unittest discover`、v2 reward invariant smoke、可选的 `pytest`。在 GPU 训练任务前先跑一遍，能拦掉 90% 的低级 bug。
+
+也可以分步跑：
+
+```bash
+python3 -m unittest discover -s tests        # v1 + v2 全部 reward 单测（28 个）
+python3 -m py_compile \
+  examples/reward_function/refocus.py \
+  examples/reward_function/refocus_llm.py \
+  examples/reward_function/refocus_v2.py \
+  data/preprocess.py
 bash -n train.sh data/preprocess_data.sh acp-commands/repair_env_before_train.sh
 ```
+
+## 把 v2 训练日志接入分析报告
+
+每个 v2 实验跑完后，用 `scripts/extract_metrics.py` 把训练日志解析成 `reports/experiments_comparison/metrics.json` 的格式：
+
+```bash
+python3 scripts/extract_metrics.py \
+  --name rule_v2 \
+  --log logs/mini_chartQA_rule_v2-<RUN_ID>.log \
+  --out reports/experiments_comparison/metrics.json --merge
+```
+
+`--test-eval` 用于单步评测 run（实验 7、9）。`reports/experiments_comparison/index.html` 已经按 v1 / v2 同一份 JSON schema 渲染，新增 series 即时可见。

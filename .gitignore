@@ -304,3 +304,20 @@ datasets_bak
 eval/results*
 
 .DS_Store
+
+# v2 additions — analysis report regenerable artifacts
+reports/**/metrics.json
+reports/**/training_metrics.json
+# Local Claude Code metadata (project-specific, not the team-shared subfolder)
+.claude/projects/
+.claude/shell-snapshots/
+.claude/statsig/
+.claude/todos/
+.claude/ide/
+.claude/*.lock
+# SwanLab local mirror — large, regenerable from training runs
+swanlab/
+**/swanlab/run-*/
+# Large screenshots / scratch images at repo root
+/output.png
+/preview*.png
