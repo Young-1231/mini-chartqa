@@ -1,7 +1,8 @@
 # Mini ChartQA v3 · 8×H100 节点 smoke test
 
 > 适用：你有 8 张 H100 的节点，提交真正的 4×H100 / 8×H100 ACP 训练前想验证 v3 wiring。
-> 结果：~10–15 分钟跑完 2 步 train + 1 次 val_before_train，产出 1 个 ckpt 和完整 metrics，覆盖 8 卡的 TP=2 / DP=4 拓扑。
+> **完整跑：** ~10–15 分钟（含 val_before_train 在完整 val_full=813 题上的迭代）。
+> **快速 smoke（推荐）：** 设 `VAL_BATCH_SIZE=512` 让 val 只跑 2 个 batch，~5 分钟搞定。
 > 单卡只想跑最小验证：见 [`smoke_single_h100.md`](smoke_single_h100.md)。
 
 ## 0. 前置自检（CPU，无 GPU 也能跑）
@@ -59,7 +60,7 @@ MICRO_BATCH_SIZE_UPDATE=1 \
 MICRO_BATCH_SIZE_EXPERIENCE=4 \
 ROLLOUT_BATCH_SIZE=8 \
 ROLLOUT_N=4 \
-VAL_BATCH_SIZE=64 \
+VAL_BATCH_SIZE=512 \
 MAX_STEPS=2 \
 SAVE_FREQ=-1 \
 VAL_FREQ=2 \

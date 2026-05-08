@@ -1,8 +1,16 @@
 # Mini ChartQA v3 · 单 H100 debug 环境 smoke test
 
 > 适用：你只有 1 张 H100 在 debug 容器里，提交 ACP 多卡训练前想验证 v3 的 reward / Dr.GRPO 路径都通了。
-> 结果：~5–10 分钟跑完 2 步 train + 1 次 val_before_train，产出 1 个 ckpt 和完整 metrics。
+> **完整跑：** ~25–30 分钟（含 val_before_train 在完整 val_full=813 题上的迭代）。
+> **快速 smoke（推荐）：** 设 `VAL_BATCH_SIZE=512` 让 val 只跑 2 个 batch，~8 分钟搞定。
 > 不算成功的标志：日志里没有 `Step 0` / `Step 2` 的 val 块，或者 `accuracy_reward` 数值是 NaN，或者 status ≠ 0。
+>
+> **2026-05-08 本机实测结果（≈11 分钟跑了 47 个 rollout 后被 killed）：**
+> - ✅ `refocus_v3.py:compute_score_llm_batch` 在 LLMBatchFunctionRewardManager 上加载成功
+> - ✅ `algorithm.adv_estimator=dr_grpo` 进 trainer dispatch
+> - ✅ Qwen2.5-VL-3B (3.75B params) FSDP + vLLM 加载至 51 GB GPU mem
+> - ✅ 47 个 vLLM rollout 全部完成，GPU 持续 49% 利用率，无 OOM / NaN / error
+> - ⚠️ val_before_train 默认会跑完整 102 batch × 2 rollout（用 `VAL_BATCH_SIZE=512` 把它压到 2 batch 才能在 5–10 min 内完成）
 
 ## 0. 前置自检（CPU，无 GPU 也能跑）
 
@@ -67,7 +75,7 @@ MICRO_BATCH_SIZE_UPDATE=1 \
 MICRO_BATCH_SIZE_EXPERIENCE=2 \
 ROLLOUT_BATCH_SIZE=2 \
 ROLLOUT_N=2 \
-VAL_BATCH_SIZE=8 \
+VAL_BATCH_SIZE=512 \
 MAX_STEPS=2 \
 SAVE_FREQ=-1 \
 VAL_FREQ=2 \
@@ -77,6 +85,8 @@ SAVE_AFTER_TRAIN=false \
 ONLINE_FILTERING=false \
 bash train.sh
 ```
+
+> **重要：** 上面 `VAL_BATCH_SIZE=512` 是为了让 val_before_train 只跑 2 个 batch 而不是 102 个；这是 smoke 速度的关键。如果你想跑完整的 val（更接近生产行为），把它改回 `VAL_BATCH_SIZE=8`，但要预留 ~25–30 分钟。
 
 ## 2. 成功标准（按下面逐条 check）
 
