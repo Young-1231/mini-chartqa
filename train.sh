@@ -67,9 +67,12 @@ REWARD_NUM_CPUS=${REWARD_NUM_CPUS:-1}
 TRAIN_FILES=${TRAIN_FILES:-datasets/train_full.parquet}
 VAL_FILES=${VAL_FILES:-datasets/val_full.parquet}
 FORMAT_PROMPT=${FORMAT_PROMPT:-./examples/format_prompt/chartQA.jinja}
+MAX_RESPONSE_LENGTH=${MAX_RESPONSE_LENGTH:-8192}
 GLOBAL_BATCH_SIZE=${GLOBAL_BATCH_SIZE:-8}
 MICRO_BATCH_SIZE_UPDATE=${MICRO_BATCH_SIZE_UPDATE:-2}
+MICRO_BATCH_SIZE_EXPERIENCE=${MICRO_BATCH_SIZE_EXPERIENCE:-8}
 ROLLOUT_BATCH_SIZE=${ROLLOUT_BATCH_SIZE:-16}
+ROLLOUT_N=${ROLLOUT_N:-5}
 VAL_BATCH_SIZE=${VAL_BATCH_SIZE:-256}
 TOTAL_EPOCHS=${TOTAL_EPOCHS:-2000}
 MAX_STEPS=${MAX_STEPS:-2000}
@@ -78,6 +81,15 @@ SAVE_FREQ=${SAVE_FREQ:-5}
 SAVE_LIMIT=${SAVE_LIMIT:-20}
 VAL_ONLY=${VAL_ONLY:-false}
 VAL_BEFORE_TRAIN=${VAL_BEFORE_TRAIN:-true}
+VAL_AFTER_TRAIN=${VAL_AFTER_TRAIN:-true}
+SAVE_AFTER_TRAIN=${SAVE_AFTER_TRAIN:-true}
+ONLINE_FILTERING=${ONLINE_FILTERING:-true}
+FILTER_KEY=${FILTER_KEY:-overall}
+FILTER_LOW=${FILTER_LOW:-0.01}
+FILTER_HIGH=${FILTER_HIGH:-0.99}
+# v3 addition: advantage estimator (one of grpo / dr_grpo / rloo / gae / remax / reinforce_plus_plus)
+ADV_ESTIMATOR=${ADV_ESTIMATOR:-grpo}
+MAX_TRY_MAKE_BATCH=${MAX_TRY_MAKE_BATCH:-20}
 LOAD_CHECKPOINT_PATH=${LOAD_CHECKPOINT_PATH:-null}
 TRAINER_LOGGER=${TRAINER_LOGGER:-[console,swanlab]}
 JUDGE_LOG_PATH=${JUDGE_LOG_PATH:-"${RUN_DIR}/judge_responses.jsonl"}
@@ -106,9 +118,12 @@ REWARD_NUM_CPUS=${REWARD_NUM_CPUS}
 TRAIN_FILES=${TRAIN_FILES}
 VAL_FILES=${VAL_FILES}
 FORMAT_PROMPT=${FORMAT_PROMPT}
+MAX_RESPONSE_LENGTH=${MAX_RESPONSE_LENGTH}
 GLOBAL_BATCH_SIZE=${GLOBAL_BATCH_SIZE}
 MICRO_BATCH_SIZE_UPDATE=${MICRO_BATCH_SIZE_UPDATE}
+MICRO_BATCH_SIZE_EXPERIENCE=${MICRO_BATCH_SIZE_EXPERIENCE}
 ROLLOUT_BATCH_SIZE=${ROLLOUT_BATCH_SIZE}
+ROLLOUT_N=${ROLLOUT_N}
 VAL_BATCH_SIZE=${VAL_BATCH_SIZE}
 TOTAL_EPOCHS=${TOTAL_EPOCHS}
 MAX_STEPS=${MAX_STEPS}
@@ -117,6 +132,14 @@ SAVE_FREQ=${SAVE_FREQ}
 SAVE_LIMIT=${SAVE_LIMIT}
 VAL_ONLY=${VAL_ONLY}
 VAL_BEFORE_TRAIN=${VAL_BEFORE_TRAIN}
+VAL_AFTER_TRAIN=${VAL_AFTER_TRAIN}
+SAVE_AFTER_TRAIN=${SAVE_AFTER_TRAIN}
+ONLINE_FILTERING=${ONLINE_FILTERING}
+FILTER_KEY=${FILTER_KEY}
+FILTER_LOW=${FILTER_LOW}
+FILTER_HIGH=${FILTER_HIGH}
+ADV_ESTIMATOR=${ADV_ESTIMATOR}
+MAX_TRY_MAKE_BATCH=${MAX_TRY_MAKE_BATCH}
 LOAD_CHECKPOINT_PATH=${LOAD_CHECKPOINT_PATH}
 TRAINER_LOGGER=${TRAINER_LOGGER}
 JUDGE_LOG_PATH=${JUDGE_LOG_PATH}
@@ -133,12 +156,45 @@ echo "Val files: ${VAL_FILES}"
 echo "Format prompt: ${FORMAT_PROMPT}"
 echo "Val only: ${VAL_ONLY}"
 
+if [[ "${LOAD_CHECKPOINT_PATH}" != "null" && -n "${LOAD_CHECKPOINT_PATH}" ]]; then
+    if [[ ! -d "${LOAD_CHECKPOINT_PATH}" ]]; then
+        echo "ERROR: LOAD_CHECKPOINT_PATH does not exist: ${LOAD_CHECKPOINT_PATH}" >&2
+        exit 20
+    fi
+    if [[ "${LOAD_CHECKPOINT_PATH}" != */global_step_* ]]; then
+        echo "ERROR: LOAD_CHECKPOINT_PATH must end with global_step_*: ${LOAD_CHECKPOINT_PATH}" >&2
+        exit 21
+    fi
+    ACTOR_CHECKPOINT_DIR="${LOAD_CHECKPOINT_PATH}/actor"
+    if [[ ! -d "${ACTOR_CHECKPOINT_DIR}" ]]; then
+        echo "ERROR: actor checkpoint directory does not exist: ${ACTOR_CHECKPOINT_DIR}" >&2
+        exit 22
+    fi
+    for rank in $(seq 0 $((N_GPUS - 1))); do
+        for prefix in model optim extra_state; do
+            shard="${ACTOR_CHECKPOINT_DIR}/${prefix}_world_size_${N_GPUS}_rank_${rank}.pt"
+            if [[ ! -f "${shard}" ]]; then
+                echo "ERROR: checkpoint shard missing for N_GPUS=${N_GPUS}: ${shard}" >&2
+                echo "Hint: use the same N_GPUS as the checkpoint world size, or merge/export the checkpoint before changing world size." >&2
+                exit 23
+            fi
+        done
+    done
+fi
+
 python3 -m verl.trainer.main \
     config=examples/config.yaml \
     "data.train_files=${TRAIN_FILES}" \
     "data.val_files=${VAL_FILES}" \
     "data.format_prompt=${FORMAT_PROMPT}" \
+    "data.max_response_length=${MAX_RESPONSE_LENGTH}" \
+    "algorithm.online_filtering=${ONLINE_FILTERING}" \
+    "algorithm.filter_key=${FILTER_KEY}" \
+    "algorithm.filter_low=${FILTER_LOW}" \
+    "algorithm.filter_high=${FILTER_HIGH}" \
+    "algorithm.adv_estimator=${ADV_ESTIMATOR}" \
     "worker.actor.model.model_path=${MODEL_PATH}" \
+    "worker.rollout.n=${ROLLOUT_N}" \
     "worker.rollout.tensor_parallel_size=${TENSOR_PARALLEL_SIZE}" \
     "worker.rollout.enforce_eager=${VLLM_ENFORCE_EAGER}" \
     "worker.actor.fsdp.torch_dtype=${ACTOR_TORCH_DTYPE}" \
@@ -153,9 +209,13 @@ python3 -m verl.trainer.main \
     "trainer.save_limit=${SAVE_LIMIT}" \
     "trainer.val_only=${VAL_ONLY}" \
     "trainer.val_before_train=${VAL_BEFORE_TRAIN}" \
+    "trainer.val_after_train=${VAL_AFTER_TRAIN}" \
+    "trainer.save_after_train=${SAVE_AFTER_TRAIN}" \
     "trainer.load_checkpoint_path=${LOAD_CHECKPOINT_PATH}" \
+    "trainer.max_try_make_batch=${MAX_TRY_MAKE_BATCH}" \
     "worker.actor.global_batch_size=${GLOBAL_BATCH_SIZE}" \
     "worker.actor.micro_batch_size_per_device_for_update=${MICRO_BATCH_SIZE_UPDATE}" \
+    "worker.actor.micro_batch_size_per_device_for_experience=${MICRO_BATCH_SIZE_EXPERIENCE}" \
     "data.rollout_batch_size=${ROLLOUT_BATCH_SIZE}" \
     "data.val_batch_size=${VAL_BATCH_SIZE}" \
     "trainer.save_checkpoint_path=${CHECKPOINT_DIR}" \

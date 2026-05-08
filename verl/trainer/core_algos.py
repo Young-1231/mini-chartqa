@@ -176,6 +176,53 @@ def compute_grpo_outcome_advantage(
 
 
 @torch.no_grad()
+def compute_dr_grpo_outcome_advantage(
+    token_level_rewards: torch.Tensor, response_mask: torch.Tensor, index: torch.Tensor
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Compute advantage for Dr.GRPO (https://arxiv.org/html/2503.06639v1).
+
+    Identical to GRPO except we drop the per-group standard-deviation
+    normalization. Standard GRPO does
+        A_i = (R_i - mean_g) / (std_g + eps)
+    which cooperates with token-level loss aggregation to inflate the
+    per-token gradient of *short* correct responses (the std term is the
+    same for short and long sequences inside a group, so the same scalar
+    advantage gets broadcast over fewer tokens). Dr.GRPO simply uses
+        A_i = R_i - mean_g
+    keeping the group-relative baseline but removing the length bias.
+    Recommended for outcome-RL settings where rollouts within a group
+    have very similar reward variance (e.g. chart QA with rollout_n in
+    [4, 8]).
+
+    Args:
+        token_level_rewards: ``(bs, response_length)``
+        response_mask: ``(bs, response_length)``
+        index: rollout-group identifier; advantage is centered within
+            each group.
+
+    Returns:
+        advantages, returns — both ``(bs, response_length)``.
+    """
+    scores = token_level_rewards.sum(dim=-1)
+    id2score = defaultdict(list)
+    id2mean = {}
+
+    bsz = scores.shape[0]
+    for i in range(bsz):
+        id2score[index[i]].append(scores[i])
+
+    for idx in id2score:
+        assert len(id2score[idx]) > 1, "Dr.GRPO needs rollout.n > 1."
+        id2mean[idx] = torch.mean(torch.tensor(id2score[idx]))
+
+    for i in range(bsz):
+        scores[i] = scores[i] - id2mean[index[i]]
+
+    returns = scores.unsqueeze(-1) * response_mask
+    return returns, returns
+
+
+@torch.no_grad()
 def compute_rloo_outcome_advantage(
     token_level_rewards: torch.Tensor, response_mask: torch.Tensor, index: torch.Tensor
 ) -> Tuple[torch.Tensor, torch.Tensor]:

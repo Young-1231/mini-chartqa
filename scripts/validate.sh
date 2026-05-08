@@ -39,9 +39,12 @@ python3 -m py_compile \
   examples/reward_function/refocus.py \
   examples/reward_function/refocus_llm.py \
   examples/reward_function/refocus_v2.py \
+  examples/reward_function/refocus_v3.py \
   data/preprocess.py \
+  scripts/filter_shortcut.py \
+  verl/trainer/core_algos.py \
   || fail "py_compile failed"
-ok "py_compile clean"
+ok "py_compile clean (incl. v3 reward + Dr.GRPO + filter)"
 echo
 
 # -----------------------------------------------------------------------------
@@ -164,6 +167,78 @@ ok "v2 reward shapes behave correctly"
 echo
 
 # -----------------------------------------------------------------------------
+# 4b. v3 reward smoke test (G-RA gating + dropped length floor)
+# -----------------------------------------------------------------------------
+echo "[4b/5] v3 reward smoke test (G-RA + Dr.GRPO)"
+python3 - <<'PY'
+import importlib.util, sys
+from pathlib import Path
+
+# Load v2 first (v3 imports it via sys.path)
+v2_path = Path("examples/reward_function/refocus_v2.py").resolve()
+spec = importlib.util.spec_from_file_location("refocus_v2", v2_path)
+v2 = importlib.util.module_from_spec(spec)
+sys.modules["refocus_v2"] = v2
+spec.loader.exec_module(v2)
+sys.path.insert(0, str(v2_path.parent))
+
+import refocus_v3 as v3  # noqa: E402
+
+# G-RA invariants:
+# 1. Wrong answer + tool success → no tool bonus (gate=0)
+wrong_with_tool = (
+    "ACTION 0:\n```python\nedit()\n```\nFINAL ANSWER: zebra\nTERMINATE"
+)
+out = v3.compute_score([wrong_with_tool], ["12.5"], queries=[""], penalties=[1])[0]
+assert out["rule_score"] == 0.0, f"rule should be 0 for wrong answer, got {out['rule_score']}"
+assert out["delta_tool"] == 0.0, f"G-RA must block tool bonus when rule<0.5, got {out['delta_tool']}"
+assert out["shaping_gate"] == 0.0, f"gate should be 0, got {out['shaping_gate']}"
+
+# 2. Correct + tool → full bonus (gate=1)
+correct = (
+    "ACTION 0:\n```python\nedit()\n```\nFINAL ANSWER: 12.5\nTERMINATE"
+)
+out = v3.compute_score([correct], ["12.5"], queries=[""], penalties=[1])[0]
+assert out["rule_score"] == 1.0, f"rule should be 1, got {out['rule_score']}"
+assert out["shaping_gate"] == 1.0, f"gate should be 1, got {out['shaping_gate']}"
+assert abs(out["delta_tool"] - 0.10) < 1e-5, f"tool bonus should be +0.10, got {out['delta_tool']}"
+
+# 3. length_floor REMOVED — short well-formed correct answer no penalty
+short_correct = "FINAL ANSWER: 12.5\nTERMINATE"
+out = v3.compute_score([short_correct], ["12.5"], queries=[""], penalties=[0])[0]
+assert out["delta_length"] == 0.0, "v3 must NOT have length penalty"
+assert out["overall"] == 1.0, f"short correct should still be 1.0, got {out['overall']}"
+
+# 4. format soft-deduction still works
+no_terminate = "FINAL ANSWER: 12.5"
+out = v3.compute_score([no_terminate], ["12.5"], queries=[""], penalties=[0])[0]
+assert out["format_score"] == 0.0, "missing TERMINATE should fail format check"
+assert abs(out["delta_format"] - (-0.05)) < 1e-5, f"format penalty should be -0.05, got {out['delta_format']}"
+
+# 5. Dr.GRPO advantage estimator wired into trainer
+import torch
+import numpy as np
+from verl.trainer import core_algos
+from verl.trainer.ray_trainer import AdvantageEstimator
+assert AdvantageEstimator.DR_GRPO == "dr_grpo", "Dr.GRPO enum value missing"
+rewards = torch.tensor([[1.0, 0, 0, 0], [0.0, 0, 0, 0]])
+mask = torch.ones(2, 4)
+adv, _ = core_algos.compute_dr_grpo_outcome_advantage(rewards, mask, np.array(["g", "g"]))
+# centered: [+0.5, -0.5]
+assert abs(adv[0, 0].item() - 0.5) < 1e-5, f"Dr.GRPO mean-center wrong: {adv[0,0]}"
+assert abs(adv[1, 0].item() - (-0.5)) < 1e-5, f"Dr.GRPO mean-center wrong: {adv[1,0]}"
+
+print("v3 invariants:")
+print("  G-RA blocks tool bonus on wrong answers ............... ok")
+print("  G-RA pays full +0.10 tool bonus on correct + tool ..... ok")
+print("  length_floor removed (delta_length always 0) .......... ok")
+print("  format soft-deduction still works ..................... ok")
+print("  Dr.GRPO wired into AdvantageEstimator + core_algos .... ok")
+PY
+ok "v3 reward + Dr.GRPO behave correctly"
+echo
+
+# -----------------------------------------------------------------------------
 # 5. Optional: pytest fallback if installed
 # -----------------------------------------------------------------------------
 echo "[5/5] pytest discovery (optional)"
@@ -178,5 +253,8 @@ echo "=== Validation summary ==="
 ok "all 5 stages passed"
 echo
 echo "Next steps:"
-echo "  • Train v2 on GPU box: bash acp-commands/2.md  (see experiments 6–9)"
-echo "  • Open analysis report: reports/experiments_comparison/index.html"
+echo "  • Single-H100 smoke (≤10min):     acp-commands/smoke_single_h100.md"
+echo "  • 4×H100 v3 main runs:            acp-commands/3.md  (experiments 10–14)"
+echo "  • 4×H100 v2 main runs:            acp-commands/2.md  (experiments 6–9)"
+echo "  • Analysis report (v1+v2):        reports/experiments_comparison/index.html"
+echo "  • v3 design doc:                  docs/v3_design.md"

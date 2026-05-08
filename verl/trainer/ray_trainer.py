@@ -82,6 +82,7 @@ class AdvantageEstimator(str, Enum):
 
     GAE = "gae"
     GRPO = "grpo"
+    DR_GRPO = "dr_grpo"  # https://arxiv.org/html/2503.06639v1 — no /std normalization
     REINFORCE_PLUS_PLUS = "reinforce_plus_plus"
     REMAX = "remax"
     RLOO = "rloo"
@@ -164,6 +165,10 @@ def compute_advantage(data: DataProto, adv_estimator: AdvantageEstimator, gamma:
         )
     elif adv_estimator == AdvantageEstimator.GRPO:
         advantages, returns = core_algos.compute_grpo_outcome_advantage(token_level_rewards, response_mask, index)
+    elif adv_estimator == AdvantageEstimator.DR_GRPO:
+        advantages, returns = core_algos.compute_dr_grpo_outcome_advantage(
+            token_level_rewards, response_mask, index
+        )
     elif adv_estimator == AdvantageEstimator.REINFORCE_PLUS_PLUS:
         advantages, returns = core_algos.compute_reinforce_plus_plus_outcome_advantage(
             token_level_rewards, response_mask, gamma
@@ -1343,7 +1348,24 @@ class RayPPOTrainer:
             ]
             kept_sample_idxs = [idx for idx, uid in enumerate(uids) if uid in kept_uids]
             if len(kept_sample_idxs) == 0:
-                raise RuntimeError("No sample is kept after filtering. Please check your data.")
+                score_values = list(uid2mean.values())
+                min_score = min(score_values) if score_values else float("nan")
+                max_score = max(score_values) if score_values else float("nan")
+                current_batch_size = 0 if batch is None else len(batch) // self.config.worker.rollout.n
+                metrics["online_filter/empty_batches"] = metrics.get("online_filter/empty_batches", 0) + 1
+                print(
+                    "No sample kept after online filtering for this generated batch; "
+                    f"try={num_try_make_batch}, current_batch_size={current_batch_size}, "
+                    f"score_range=[{min_score:.4f}, {max_score:.4f}], "
+                    f"filter_range=({self.config.algorithm.filter_low}, {self.config.algorithm.filter_high})."
+                )
+                max_try_make_batch = getattr(self.config.trainer, "max_try_make_batch", 20)
+                if max_try_make_batch <= 0 or num_try_make_batch < max_try_make_batch:
+                    continue
+                raise RuntimeError(
+                    f"{num_try_make_batch=} >= {max_try_make_batch=} and no sample is kept after filtering. "
+                    "Please check your data or loosen online filtering thresholds."
+                )
 
             new_batch.reorder(torch.tensor(kept_sample_idxs, dtype=torch.long))
 
