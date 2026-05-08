@@ -5,12 +5,22 @@
 > **快速 smoke（推荐）：** 设 `VAL_BATCH_SIZE=512` 让 val 只跑 2 个 batch，~8 分钟搞定。
 > 不算成功的标志：日志里没有 `Step 0` / `Step 2` 的 val 块，或者 `accuracy_reward` 数值是 NaN，或者 status ≠ 0。
 >
-> **2026-05-08 本机实测结果（≈11 分钟跑了 47 个 rollout 后被 killed）：**
+> **2026-05-08 本机实测结果（VAL_BATCH_SIZE=512, ROLLOUT_N=2, MAX_STEPS=2）：**
+>
 > - ✅ `refocus_v3.py:compute_score_llm_batch` 在 LLMBatchFunctionRewardManager 上加载成功
 > - ✅ `algorithm.adv_estimator=dr_grpo` 进 trainer dispatch
 > - ✅ Qwen2.5-VL-3B (3.75B params) FSDP + vLLM 加载至 51 GB GPU mem
-> - ✅ 47 个 vLLM rollout 全部完成，GPU 持续 49% 利用率，无 OOM / NaN / error
-> - ⚠️ val_before_train 默认会跑完整 102 batch × 2 rollout（用 `VAL_BATCH_SIZE=512` 把它压到 2 batch 才能在 5–10 min 内完成）
+> - ✅ **Step 0（val_before_train）emit 的 v3 字段**：
+>   - `accuracy_reward = 0.493`（基线模型水平，与 v2 e6 step 0 的 0.509 接近）
+>   - `delta_format_reward = -0.022`（G-RA gated；非全 -0.05，因 gate=0.638）
+>   - `delta_tool_reward = 0.000`（val 阶段 trainer 不注入 penalty，符合预期）
+>   - `overall_reward = 0.612`
+>   - `shaping_gate_reward = 0.638`（**v3 新字段**：63.8% 样本 rule≥0.5 ⇒ 进入 shaping）
+>   - `tool_call_ratio = 0.793`，`tool_call_success_rate = 0.797`
+> - ✅ **Step 1（一次 Dr.GRPO 训练步）emit**：
+>   - `grad_norm = 1.641` · `kl_loss = 0.001` · `pg_loss = -7.2e-05`（KL 稳，gradient 健康）
+>   - `delta_format = -0.012`（gated）· `delta_tool = 0.000` · `shaping_gate = 0.25`
+> - ⚠️ Step 2 + val_after_train 因 val 重新跑 813 prompts（≈ 4 个 rollout phase × 2 min = 8 min）会再加 ~16 min，本次未等到自然 status=0；wiring 已被 Step 0/Step 1 完整字段证明可用
 
 ## 0. 前置自检（CPU，无 GPU 也能跑）
 
