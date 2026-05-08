@@ -61,6 +61,8 @@ KEEP_KEYS = frozenset({
     "delta_format",
     "delta_length",
     "delta_tool",
+    # v3 (refocus_v3.py G-RA): 1 if rule_score >= min_outcome_for_shaping else 0
+    "shaping_gate",
 })
 
 
