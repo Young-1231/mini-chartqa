@@ -5,19 +5,55 @@
 >
 > 本支线和 `3.md` **唯一的差别是 base 模型**——reward / 算法 / 数据筛 / 评测全部复用 v3 主线，得到的对比直接回答"reward 设计 vs base 模型"哪个对最终质量影响更大。
 
-## 0. 前置：下载 base 模型
+## 0. 前置：模型与依赖
 
+### 0.1 模型（已就绪）
+
+`/data/yuexiangyu-folder/wyf/data/HuggingFace/Qwen/Qwen3-VL-4B-Instruct/` 已下载完整（8.3 GB，13 个文件，`Qwen3VLForConditionalGeneration` 架构）。无需再下载。
+
+确认（应该看到 `model-00001-of-00002.safetensors` 等）：
 ```bash
-cd /data/yuexiangyu-folder/wyf/data/HuggingFace
-huggingface-cli download Qwen/Qwen3-VL-4B-Instruct \
-    --local-dir Qwen/Qwen3-VL-4B-Instruct \
-    --local-dir-use-symlinks False
+ls /data/yuexiangyu-folder/wyf/data/HuggingFace/Qwen/Qwen3-VL-4B-Instruct/
 ```
 
-确认目录存在：
+### 0.2 依赖升级（必须，否则跑不起来）
+
+⚠️ **当前 conda env `mini_chartqa` 的 transformers / vLLM 都不认识 `qwen3_vl`**——直接提交本支线的训练任务会在模型加载阶段抛 `unknown architecture: Qwen3VLForConditionalGeneration`。验证：
 ```bash
-ls /data/yuexiangyu-folder/wyf/data/HuggingFace/Qwen/Qwen3-VL-4B-Instruct/config.json
+source /data/yuexiangyu-folder/wyf/conda.sh && conda activate mini_chartqa
+python3 -c "
+from transformers.models.auto.configuration_auto import CONFIG_MAPPING_NAMES
+print('transformers qwen3_vl:', 'qwen3_vl' in CONFIG_MAPPING_NAMES)
+from vllm.model_executor.models.registry import ModelRegistry
+qw3 = [m for m in ModelRegistry.get_supported_archs() if 'Qwen3' in m]
+print('vLLM Qwen3 archs:', qw3 or 'NONE')
+"
 ```
+应该看到两行都是 False / NONE。
+
+**升级方式（建议在一个独立分支或专用 env 里跑，避免污染 v3 主线）：**
+
+```bash
+# 方案 A：在同一个 env 里升级（影响 v2 / v3 主线，需要先重跑 v3 主线 smoke 验证不退化）
+pip install --upgrade transformers>=4.56 vllm>=0.10
+
+# 方案 B（推荐）：克隆一个新 env，专跑 Qwen3-VL 支线
+conda create -n mini_chartqa_qwen3vl --clone mini_chartqa
+conda activate mini_chartqa_qwen3vl
+pip install --upgrade transformers>=4.56 vllm>=0.10
+```
+
+升级后再次运行上面的版本检查，两行都应是 True / 至少一个 Qwen3 entry。
+
+### 0.3 verl FSDP wrap policy（一般无需改）
+
+我已经检查过 `verl/utils/fsdp_utils.py:52-66` 的 `get_fsdp_wrap_policy`：它直接从 `model._no_split_modules` 取需要 wrap 的 layer class，而 transformers 4.56+ 的 Qwen3-VL 会把 `Qwen3VLDecoderLayer` / `Qwen3VLVisionBlock` 写进这个属性，所以**理论上 0.2 升级完成后无需改 verl**。
+
+但仍有一个失败模式：如果 transformers 把 Qwen3-VL 的 `_no_split_modules` 写错（漏了某个 layer class），FSDP 会对那一类 layer 不分片。**第一次 step 0 跑完后 grep 一下日志**：
+```bash
+grep "FSDP wrap policy" logs/mini_chartQA_rule_v3_qwen3vl-*.log
+```
+应该看到 `transformer_layer_cls={<class 'transformers.models.qwen3_vl.modeling_qwen3_vl.Qwen3VLDecoderLayer'>, ...}`。如果只看到 `set()` 或缺少 layer class，就在该 model 加载之前手工 patch `_no_split_modules`（一行代码）。
 
 ## 1. 实验 10' · v3 主训练（Qwen3-VL-4B）
 
@@ -91,9 +127,11 @@ bash train.sh
 
 | 风险 | 检测 | 应对 |
 |---|---|---|
-| Qwen3-VL chat_template 与 Qwen2.5-VL 不一致导致 prompt 渲染错 | 第一次 val_before_train 出现大量 acc=0 | 检查 `examples/format_prompt/chartQA.jinja` 是否需要按 Qwen3-VL 调整 system message |
-| FSDP 对 Qwen3-VL 的某些 layer 类型不识别 | 训练 step 0 报 transformer_layer_cls 错 | 在 verl/workers/actor/dp_actor.py 的 wrap policy 加 `Qwen3_VLDecoderLayer` 等新 class（参考 verl 上游对 Qwen3-VL 的支持 commit） |
-| vLLM 版本不支持 Qwen3-VL | rollout init 阶段抛 `unknown architecture` | 升级 vLLM 至 ≥ 0.7.0 或在 `examples/config.yaml` 加显式 `model_type: qwen3_vl` 提示 |
+| **transformers 4.51 不识别 qwen3_vl** | 训练 init 立即 `KeyError: qwen3_vl` | 见 §0.2，必升级 transformers ≥ 4.56 |
+| **vLLM 0.7.3 ModelRegistry 无 Qwen3 entry** | rollout init 抛 `unknown architecture: Qwen3VLForConditionalGeneration` | 见 §0.2，必升级 vLLM ≥ 0.10 |
+| Qwen3-VL chat_template 与 Qwen2.5-VL 不一致导致 prompt 渲染错 | 第一次 val_before_train 大量 acc=0 | 对比 `chat_template.json` 与 v2 用过的版本；如必要按 Qwen3-VL 调整 `examples/format_prompt/chartQA.jinja` system message |
+| FSDP 对 Qwen3-VL layer 不分片（`_no_split_modules` 错填） | 第一次 step 训练时单卡显存爆 / 多卡显存几乎不下降 | grep 日志 `transformer_layer_cls=...` 确认 wrap class；如缺，在 model load 前 patch `model._no_split_modules` 加入 layer class 名 |
+| 升级后 v2 / v3 主线 smoke 退化（Qwen2.5-VL 在新版 transformers/vLLM 行为变化） | 升级后跑一次 `bash scripts/validate.sh` + 单 H100 smoke | 用 §0.2 方案 B（独立 conda env），保持 `mini_chartqa` 主 env 不变 |
 
 ## 4. 跨支线对照表（接 reports/experiments_comparison/index.html）
 
