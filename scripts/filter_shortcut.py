@@ -1,29 +1,41 @@
 #!/usr/bin/env python3
-"""Mini ChartQA v3 · offline shortcut detector (heuristic layer).
+"""Mini ChartQA v3 · offline shortcut detector.
 
 Tags samples in ``train_full.parquet`` that can be answered without looking
-at the chart, by adding ``is_shortcut`` (bool) and ``shortcut_reason`` (str)
+at the chart, adding ``is_shortcut`` (bool) and ``shortcut_reason`` (str)
 columns. Original data is preserved.
 
-Heuristic layer (CPU, fast):
-  - heuristic_substring: ground-truth string appears in the question text
-  - heuristic_binary:    answer is yes/no/true/false
+Two layers:
 
-A GPU text-only-baseline layer is planned (see docs/v3_design.md §2.1) and
-will be added when the v3 base model is finalized; this script is the
-heuristic-only first cut.
+1. **Heuristic layer** (CPU, fast, always on):
+   - ``heuristic_substring``: ground-truth string appears in the question
+   - ``heuristic_binary``:    answer is yes/no/true/false
+
+2. **Text-only baseline layer** (optional, ``--baseline``):
+   Pass each not-yet-flagged sample through a base model with the chart
+   image *omitted*. If the model still answers correctly, the sample is
+   shortcut-detectable — keeping it in training only teaches pattern
+   matching against the question. Two backends:
+     - ``--baseline mock``  deterministic stub for tests / smoke
+     - ``--baseline vllm``  real vLLM with a HuggingFace VLM
+                            (requires ``--baseline-model PATH``)
 
 Usage::
 
-    python3 scripts/filter_shortcut.py \\
-        --in datasets/train_full.parquet \\
-        --out datasets/train_v3.parquet \\
-        [--limit 100] [--dry-run]
+    # Heuristic only (default):
+    python3 scripts/filter_shortcut.py --in datasets/train_full.parquet
+
+    # With text-only baseline:
+    python3 scripts/filter_shortcut.py --in datasets/train_full.parquet \\
+        --baseline vllm \\
+        --baseline-model /data/.../Qwen2.5-VL-3B-Instruct
 """
 from __future__ import annotations
 
+import abc
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, asdict
@@ -60,6 +72,98 @@ def heuristic_is_shortcut(question: str, answer: str) -> Optional[str]:
     if a in _BINARY_ANS:
         return "heuristic_binary"
     return None
+
+
+# --------------------------------------------------------------------------- #
+# Layer 2 · text-only baseline                                                #
+# --------------------------------------------------------------------------- #
+
+
+class BaselineRunner(abc.ABC):
+    """Predict an answer to a question with the chart image omitted."""
+
+    @abc.abstractmethod
+    def predict(self, question: str) -> str:
+        """Return the model's text answer to ``question`` (no image)."""
+
+
+class MockBaselineRunner(BaselineRunner):
+    """Deterministic stub: returns the empty string so nothing matches.
+
+    Used by tests and CI smoke. The "always-empty" choice is intentional —
+    it lets us verify the wiring (Layer-2 code path runs, produces a
+    ShortcutReport entry) without any false-positive flagging.
+    """
+
+    def predict(self, question: str) -> str:  # noqa: ARG002
+        return ""
+
+
+class VLLMBaselineRunner(BaselineRunner):
+    """Lazy-loaded vLLM backend; first ``predict()`` call instantiates the model."""
+
+    def __init__(self, model_path: str, max_tokens: int = 32, temperature: float = 0.0):
+        self.model_path = model_path
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self._llm = None
+        self._sampling = None
+
+    def _ensure_loaded(self):
+        if self._llm is not None:
+            return
+        # Imports deferred — keeps script importable on CPU-only boxes
+        from vllm import LLM, SamplingParams  # type: ignore  # noqa: I001
+        self._llm = LLM(model=self.model_path, enforce_eager=True, dtype="bfloat16")
+        self._sampling = SamplingParams(
+            temperature=self.temperature, max_tokens=self.max_tokens
+        )
+
+    def predict(self, question: str) -> str:
+        self._ensure_loaded()
+        prompt = (
+            "Answer the following question briefly. If the question requires "
+            "looking at a chart you cannot see, give your best guess based on "
+            "the question text alone.\nQuestion: " + question + "\nAnswer:"
+        )
+        outs = self._llm.generate([prompt], self._sampling)
+        if not outs or not outs[0].outputs:
+            return ""
+        return outs[0].outputs[0].text.strip()
+
+
+def make_baseline(name: str, model_path: Optional[str] = None) -> Optional[BaselineRunner]:
+    if name in (None, "", "off"):
+        return None
+    if name == "mock":
+        return MockBaselineRunner()
+    if name == "vllm":
+        if not model_path:
+            raise ValueError("--baseline vllm requires --baseline-model PATH")
+        return VLLMBaselineRunner(model_path)
+    raise ValueError(f"unknown baseline: {name!r} (choose: off | mock | vllm)")
+
+
+def _baseline_scores_correct(question: str, gt: str, runner: BaselineRunner) -> bool:
+    """Layer-2 verdict: does the text-only baseline answer match gt?
+
+    Uses the v1 rule scorer for the comparison so the threshold matches
+    the training-time judgement of "correct". Imports refocus lazily so
+    CI without the conda env still imports the script.
+    """
+    pred = runner.predict(question)
+    if not pred:
+        return False
+    # Normalize the bare answer to a FINAL ANSWER format the rule scorer expects
+    framed = f"FINAL ANSWER: {pred} TERMINATE"
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "examples", "reward_function"))
+        import refocus as _v1  # type: ignore
+        score = _v1.compute_score([framed], [gt])[0].get("overall", 0.0)
+        return float(score) >= 1.0
+    except ImportError:
+        # Fallback: case-insensitive exact match
+        return _normalize(pred) == _normalize(gt)
 
 
 def _try_import_pyarrow():
@@ -117,6 +221,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                    help="Path to write summary JSON (default: --out with .json suffix).")
     p.add_argument("--limit", type=int, default=0,
                    help="If > 0, only process the first N rows (for smoke testing).")
+    p.add_argument("--baseline", choices=("off", "mock", "vllm"), default="off",
+                   help="Layer-2 text-only baseline backend. Default: off.")
+    p.add_argument("--baseline-model", type=Path,
+                   help="HF model dir for --baseline vllm.")
     p.add_argument("--dry-run", action="store_true",
                    help="Compute stats but do not write output files.")
     args = p.parse_args(argv)
@@ -143,12 +251,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     a_col = find_answer_column(list(df.columns))
     print(f"  using question column: {q_col!r}, answer column: {a_col!r}")
 
-    print(f"[2/3] running heuristic shortcut detection (CPU)...")
+    n_phases = 3 if args.baseline != "off" else 2
+    print(f"[1/{n_phases + 1}] heuristic shortcut detection (CPU)...")
     reasons: List[str] = []
     is_shortcut: List[bool] = []
     report = ShortcutReport(n_total=len(df))
-    for q, a in zip(df[q_col].tolist(), df[a_col].tolist()):
-        # answer column may be a list (multi-answer) — flatten
+    questions = df[q_col].tolist()
+    answers = df[a_col].tolist()
+    for q, a in zip(questions, answers):
         if isinstance(a, (list, tuple)):
             a = "|||".join(str(x) for x in a)
         reason = heuristic_is_shortcut(str(q or ""), str(a or "").split("|||")[0])
@@ -159,13 +269,30 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif reason == "heuristic_binary":
             report.n_heuristic_binary += 1
 
+    if args.baseline != "off":
+        runner = make_baseline(args.baseline, model_path=str(args.baseline_model) if args.baseline_model else None)
+        if runner is not None:
+            print(f"[2/{n_phases + 1}] text-only baseline detection ({args.baseline})...")
+            for i, (q, a) in enumerate(zip(questions, answers)):
+                if is_shortcut[i]:
+                    continue  # already flagged by heuristic
+                if isinstance(a, (list, tuple)):
+                    a = "|||".join(str(x) for x in a)
+                gt_first = str(a or "").split("|||")[0]
+                if _baseline_scores_correct(str(q or ""), gt_first, runner):
+                    reasons[i] = "baseline_correct"
+                    is_shortcut[i] = True
+                    report.n_baseline_correct += 1
+
     report.n_shortcut_total = sum(is_shortcut)
-    print(f"[3/3] summary")
-    print(f"  total          : {report.n_total}")
-    print(f"  shortcut       : {report.n_shortcut_total} "
+    print(f"[{n_phases}/{n_phases + 1}] summary")
+    print(f"  total              : {report.n_total}")
+    print(f"  shortcut total     : {report.n_shortcut_total} "
           f"({100.0 * report.n_shortcut_total / max(1, report.n_total):.1f}%)")
-    print(f"    substring    : {report.n_heuristic_substring}")
-    print(f"    binary       : {report.n_heuristic_binary}")
+    print(f"    heuristic_substring : {report.n_heuristic_substring}")
+    print(f"    heuristic_binary    : {report.n_heuristic_binary}")
+    if args.baseline != "off":
+        print(f"    baseline_correct    : {report.n_baseline_correct}")
 
     if args.dry_run:
         print(f"\ndry-run: not writing {args.out} or {args.report}")

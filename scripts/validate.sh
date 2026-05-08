@@ -40,11 +40,14 @@ python3 -m py_compile \
   examples/reward_function/refocus_llm.py \
   examples/reward_function/refocus_v2.py \
   examples/reward_function/refocus_v3.py \
+  examples/reward_function/refocus_judge_panel.py \
   data/preprocess.py \
   scripts/filter_shortcut.py \
+  scripts/scs_rerank.py \
+  scripts/visualprm_rerank.py \
   verl/trainer/core_algos.py \
   || fail "py_compile failed"
-ok "py_compile clean (incl. v3 reward + Dr.GRPO + filter)"
+ok "py_compile clean (incl. v3 reward + Dr.GRPO + filter + judge panel + rerankers)"
 echo
 
 # -----------------------------------------------------------------------------

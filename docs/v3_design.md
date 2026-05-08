@@ -255,15 +255,19 @@ master
 
 | Item | 状态 | 文件 |
 |---|---|---|
-| v3 设计文档 | ✅ 本文档 | `docs/v3_design.md` |
-| v3 reward function | 🚧 实现中 | `examples/reward_function/refocus_v3.py` |
-| Dr.GRPO advantage | 🚧 实现中 | `verl/trainer/core_algos.py` + `verl/trainer/ray_trainer.py` |
-| v3 单测 | 🚧 实现中 | `tests/test_refocus_v3_reward.py`, `tests/test_dr_grpo_advantage.py` |
-| Shortcut filter | 📋 待做 | `scripts/filter_shortcut.py` |
-| validate.sh 扩展 | 📋 待做 | `scripts/validate.sh` |
-| 单 H100 smoke | 📋 待做 | `acp-commands/smoke_single_h100.md` |
-| 4×H100 主训练命令 | 📋 待做 | `acp-commands/3.md` |
-| Judge panel | 📋 v3 后续 PR | `examples/reward_function/refocus_judge_panel.py` |
+| v3 设计文档 | ✅ | `docs/v3_design.md` |
+| v3 reward function (G-RA) | ✅ | `examples/reward_function/refocus_v3.py` |
+| Dr.GRPO advantage | ✅ | `verl/trainer/core_algos.py` + `verl/trainer/ray_trainer.py` |
+| v3 单测 (17 + 8) | ✅ | `tests/test_refocus_v3_reward.py`, `tests/test_dr_grpo_advantage.py` |
+| Shortcut filter (heuristic + GPU baseline) | ✅ | `scripts/filter_shortcut.py` + `tests/test_filter_shortcut.py` (18) |
+| validate.sh 扩展 | ✅ | `scripts/validate.sh` |
+| 单 H100 smoke | ✅ | `acp-commands/smoke_single_h100.md` (本机已验证 Step 0/1) |
+| 8×H100 主训练命令 | ✅ | `acp-commands/3.md` (e10–e14) |
+| Judge panel + numeric tolerance | ✅ | `examples/reward_function/refocus_judge_panel.py` + 27 测 |
+| SCS-8 self-consistency reranker | ✅ | `scripts/scs_rerank.py` + 13 测 |
+| VisualPRM-8B BoN reranker | ✅ (mock) | `scripts/visualprm_rerank.py` + 16 测; 真实模型加载待 HF 下载 |
+| Qwen3-VL-4B 平行支线 | ✅ | `acp-commands/3_qwen3vl.md` |
+| vLLM `max_model_len=49152` | ✅ | `examples/config.yaml` |
 | SCS / VisualPRM rerank | 📋 v3 后续 PR | `scripts/scs_rerank.py` / `scripts/visualprm_rerank.py` |
 | Qwen3-VL-4B 支线 | 📋 平行支线 | `feature/qwen3vl-4b` |
 
