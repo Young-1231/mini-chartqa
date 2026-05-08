@@ -1,56 +1,24 @@
 #!/usr/bin/env python3
-"""Mini ChartQA v3 · offline shortcut detector.
+"""Mini ChartQA v3 · offline shortcut detector (heuristic layer).
 
-This script audits a parquet split (train_full / val_full) for samples that
-can be answered without looking at the chart image, and tags them so that a
-v3 launch can either drop them (cleaner train signal) or keep them (full-set
-benchmark eval). It DOES NOT delete data — every sample is preserved with an
-extra ``is_shortcut`` boolean column appended.
+Tags samples in ``train_full.parquet`` that can be answered without looking
+at the chart, by adding ``is_shortcut`` (bool) and ``shortcut_reason`` (str)
+columns. Original data is preserved.
+
+Heuristic layer (CPU, fast):
+  - heuristic_substring: ground-truth string appears in the question text
+  - heuristic_binary:    answer is yes/no/true/false
+
+A GPU text-only-baseline layer is planned (see docs/v3_design.md §2.1) and
+will be added when the v3 base model is finalized; this script is the
+heuristic-only first cut.
 
 Usage::
 
-    # Dry run on first 100 rows, no GPU, no model load — heuristic only.
     python3 scripts/filter_shortcut.py \\
         --in datasets/train_full.parquet \\
         --out datasets/train_v3.parquet \\
-        --limit 100 --heuristic-only --dry-run
-
-    # Full pass with text-only baseline (requires Qwen2.5-VL-3B loaded).
-    python3 scripts/filter_shortcut.py \\
-        --in datasets/train_full.parquet \\
-        --out datasets/train_v3.parquet \\
-        --baseline-model /path/to/Qwen2.5-VL-3B-Instruct
-
-We split the detection into two layers:
-
-1. **Heuristic layer (CPU, fast).** Drops the obvious cases without any
-   model: (a) the ground-truth string appears as a substring of the
-   question text, modulo whitespace/case; (b) the answer is one of {yes,
-   no, true, false} for binary questions. These are unambiguous shortcut
-   cues — keeping them in the training set is just teaching the model to
-   pattern-match the question.
-
-2. **Text-only baseline layer (GPU, slow).** Replaces the chart image with
-   a placeholder and runs the same base model used in training. If the
-   model answers correctly without seeing the chart, the sample is
-   shortcut-detectable. We use the project's *own* base model (rather
-   than e.g. a text-only LLM) so the heuristic is calibrated to the model
-   actually being trained, not a more capable one.
-
-Output:
-- ``--out`` parquet with original columns + ``is_shortcut`` (bool) and
-  ``shortcut_reason`` (str: "heuristic_substring" / "heuristic_binary"
-  / "baseline_correct" / "" if not shortcut).
-- ``--report`` JSON written next to ``--out`` with summary statistics
-  ({"n_total", "n_shortcut", "by_reason", ...}).
-
-Design notes (see also ``docs/v3_design.md`` §2.1):
-- We deliberately **don't** drop samples whose ``pass@5`` is 0 or 5 here;
-  that's already done online by ``algorithm.online_filtering`` at batch
-  level (verl/trainer/ray_trainer.py:1262). Doing it offline too would
-  shrink the dataset more than necessary.
-- Compatible with v1 / v2 ``data/preprocess.py`` output; just appends
-  columns, never modifies existing ones.
+        [--limit 100] [--dry-run]
 """
 from __future__ import annotations
 
@@ -149,11 +117,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                    help="Path to write summary JSON (default: --out with .json suffix).")
     p.add_argument("--limit", type=int, default=0,
                    help="If > 0, only process the first N rows (for smoke testing).")
-    p.add_argument("--heuristic-only", action="store_true",
-                   help="Skip the GPU baseline layer; CPU-only heuristic.")
-    p.add_argument("--baseline-model", type=Path,
-                   help="HuggingFace model dir for text-only baseline. "
-                        "Ignored if --heuristic-only is set.")
     p.add_argument("--dry-run", action="store_true",
                    help="Compute stats but do not write output files.")
     args = p.parse_args(argv)
@@ -180,7 +143,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     a_col = find_answer_column(list(df.columns))
     print(f"  using question column: {q_col!r}, answer column: {a_col!r}")
 
-    print(f"[2/4] running heuristic shortcut detection (CPU)...")
+    print(f"[2/3] running heuristic shortcut detection (CPU)...")
     reasons: List[str] = []
     is_shortcut: List[bool] = []
     report = ShortcutReport(n_total=len(df))
@@ -196,19 +159,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif reason == "heuristic_binary":
             report.n_heuristic_binary += 1
 
-    if not args.heuristic_only:
-        print(f"[3/4] text-only baseline shortcut detection (GPU layer)")
-        if args.baseline_model is None:
-            print("  warn: --baseline-model not provided; skipping baseline layer")
-        else:
-            print(f"  TODO: baseline model {args.baseline_model} not implemented yet")
-            print(f"  v3 first-pass uses heuristic layer only; "
-                  f"GPU baseline layer is gated behind future PR.")
-    else:
-        print(f"[3/4] skipped (--heuristic-only)")
-
     report.n_shortcut_total = sum(is_shortcut)
-    print(f"[4/4] summary")
+    print(f"[3/3] summary")
     print(f"  total          : {report.n_total}")
     print(f"  shortcut       : {report.n_shortcut_total} "
           f"({100.0 * report.n_shortcut_total / max(1, report.n_total):.1f}%)")

@@ -87,7 +87,7 @@ ONLINE_FILTERING=${ONLINE_FILTERING:-true}
 FILTER_KEY=${FILTER_KEY:-overall}
 FILTER_LOW=${FILTER_LOW:-0.01}
 FILTER_HIGH=${FILTER_HIGH:-0.99}
-# v3 addition: advantage estimator (one of grpo / dr_grpo / rloo / gae / remax / reinforce_plus_plus)
+# v3 addition: advantage estimator — see verl.trainer.ray_trainer.AdvantageEstimator
 ADV_ESTIMATOR=${ADV_ESTIMATOR:-grpo}
 MAX_TRY_MAKE_BATCH=${MAX_TRY_MAKE_BATCH:-20}
 LOAD_CHECKPOINT_PATH=${LOAD_CHECKPOINT_PATH:-null}

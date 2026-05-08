@@ -39,7 +39,7 @@ bash scripts/validate.sh
 ```bash
 python3 scripts/filter_shortcut.py \
     --in datasets/train_full.parquet \
-    --limit 200 --heuristic-only --dry-run
+    --limit 200 --dry-run
 ```
 
 ## 1. 单 H100 mini training smoke（GPU）

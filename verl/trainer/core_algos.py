@@ -213,7 +213,8 @@ def compute_dr_grpo_outcome_advantage(
 
     for idx in id2score:
         assert len(id2score[idx]) > 1, "Dr.GRPO needs rollout.n > 1."
-        id2mean[idx] = torch.mean(torch.tensor(id2score[idx]))
+        # torch.stack avoids the host sync that torch.tensor([gpu_tensor, ...]) triggers.
+        id2mean[idx] = torch.stack(id2score[idx]).mean()
 
     for i in range(bsz):
         scores[i] = scores[i] - id2mean[index[i]]
