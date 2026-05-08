@@ -57,6 +57,8 @@ grep "FSDP wrap policy" logs/mini_chartQA_rule_v3_qwen3vl-*.log
 
 ## 1. 实验 10' · v3 主训练（Qwen3-VL-4B）
 
+> **ACP 任务名**：`mini_chartqa-v3-train-e10-qwen3vl`
+
 与 e10 完全相同，只改 `MODEL_PATH`、`EXPERIMENT_NAME`，并把 batch 适度放大利用 Qwen3-VL-4B 的更低 VRAM 占用。
 
 ```bash
@@ -120,7 +122,11 @@ bash train.sh
 
 ## 2. 实验 13' / 14' · 评测
 
-`STEP=150 N_GPUS=8 EVAL_CHECKPOINT_PATH=…/mini_chartQA_rule_v3_qwen3vl/latest/checkpoints/global_step_${STEP}` 替换 `acp-commands/3.md` 中 e13 / e14 的 `EVAL_CHECKPOINT_PATH` 即可，其它参数原样。
+> **ACP 任务名**：
+> - 13'：`mini_chartqa-v3-eval-e13-step${STEP}-qwen3vl` （rule scorer）
+> - 14'：`mini_chartqa-v3-eval-e14-step${STEP}-qwen3vl-judge` （judge panel，对角对照）
+
+`STEP=150 N_GPUS=8 EVAL_CHECKPOINT_PATH=…/mini_chartQA_rule_v3_qwen3vl/latest/checkpoints/global_step_${STEP}` 替换 `acp-commands/3.md` 中 e13 / e14 的 `EVAL_CHECKPOINT_PATH` 即可，其它参数原样。同时把启动命令里 `EXPERIMENT_NAME` 改为 `mini_chartQA_rule_v3_qwen3vl_step${STEP}_test_eval` / `mini_chartQA_judge_x_rule_v3_qwen3vl_step${STEP}_test_eval`。
 
 ## 3. 已知风险
 

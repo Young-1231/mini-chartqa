@@ -16,6 +16,8 @@ bash acp-commands/install_env_v3.sh
 
 ## 1. 8×H100 mini training smoke（GPU）
 
+> **ACP 任务名**：`mini_chartqa-v3-smoke-8gpu`
+
 注意：这条命令的 batch 比正式训练（[`acp-commands/3.md`](3.md)）小，目的是端到端验证而不是看曲线。
 
 ```bash

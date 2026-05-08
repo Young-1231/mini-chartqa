@@ -43,6 +43,8 @@ python3 scripts/filter_shortcut.py \
 
 ## 1. 单 H100 mini training smoke（GPU）
 
+> **ACP 任务名**：`mini_chartqa-v3-smoke-1gpu`
+
 把下面整段填到 ACP 任务启动命令（或直接在 debug 容器里跑）：
 
 ```bash
