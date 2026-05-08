@@ -26,14 +26,13 @@
 
 ```bash
 cd /data/yuexiangyu-folder/wyf/workplace/mini_chartqa
-source /data/yuexiangyu-folder/wyf/conda.sh
-conda activate mini_chartqa
 
-# 必跑：CPU 自检（py_compile + bash -n + 53 个单测 + v2/v3 invariant）
-bash scripts/validate.sh
+# 一键完成：conda 激活 + pip 依赖 + v3 模块 import + 完整 validate.sh
+# 幂等，第二次跑只会快速复检。
+bash acp-commands/install_env_v3.sh
 ```
 
-期望输出：`=== Validation summary ===  [ ok ] all 5 stages passed`。任何 fail 直接修，不要进 GPU 阶段。
+期望最后两行：`[ ok ] validate.sh passed` / `[ ok ] v3 environment ready`。任何 fail 直接修，不要进 GPU 阶段。
 
 可选：v3 数据筛 dry-run（heuristic 层，CPU，~1 秒）：
 ```bash
@@ -61,8 +60,7 @@ export HF_DATASETS_CACHE="/tmp/hf_datasets_cache/mini_chartqa"
 export RAY_TMPDIR="/tmp/ray"
 export PYTHONDONTWRITEBYTECODE=1
 
-bash acp-commands/repair_env_before_train.sh
-bash scripts/validate.sh
+bash acp-commands/install_env_v3.sh
 
 # Single-H100 smoke: bs=2, rollout_n=2, max_steps=2 ──── ~5-10 min total
 CUDA_VISIBLE_DEVICES=0 \

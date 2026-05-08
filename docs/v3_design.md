@@ -261,6 +261,7 @@ master
 | v3 单测 (17 + 8) | ✅ | `tests/test_refocus_v3_reward.py`, `tests/test_dr_grpo_advantage.py` |
 | Shortcut filter (heuristic + GPU baseline) | ✅ | `scripts/filter_shortcut.py` + `tests/test_filter_shortcut.py` (18) |
 | validate.sh 扩展 | ✅ | `scripts/validate.sh` |
+| 一键环境安装脚本 | ✅ | `acp-commands/install_env_v3.sh` (幂等；含 INCLUDE_QWEN3VL flag) |
 | 单 H100 smoke | ✅ | `acp-commands/smoke_single_h100.md` (本机已验证 Step 0/1) |
 | 8×H100 主训练命令 | ✅ | `acp-commands/3.md` (e10–e14) |
 | Judge panel + numeric tolerance | ✅ | `examples/reward_function/refocus_judge_panel.py` + 27 测 |

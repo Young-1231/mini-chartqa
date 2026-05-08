@@ -9,13 +9,10 @@
 
 ```bash
 cd /data/yuexiangyu-folder/wyf/workplace/mini_chartqa
-source /data/yuexiangyu-folder/wyf/conda.sh
-conda activate mini_chartqa
-
-bash scripts/validate.sh
+bash acp-commands/install_env_v3.sh
 ```
 
-期望：`=== Validation summary ===  [ ok ] all 5 stages passed`。
+期望最后两行：`[ ok ] validate.sh passed` / `[ ok ] v3 environment ready`。
 
 ## 1. 8×H100 mini training smoke（GPU）
 
@@ -36,8 +33,7 @@ export HF_DATASETS_CACHE="/tmp/hf_datasets_cache/mini_chartqa"
 export RAY_TMPDIR="/tmp/ray"
 export PYTHONDONTWRITEBYTECODE=1
 
-bash acp-commands/repair_env_before_train.sh
-bash scripts/validate.sh
+bash acp-commands/install_env_v3.sh
 
 # 8-card smoke: TP=2 (DP=4), bs scaled down ~2x from production for speed
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \

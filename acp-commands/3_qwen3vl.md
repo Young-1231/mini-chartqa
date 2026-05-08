@@ -74,8 +74,7 @@ export HF_DATASETS_CACHE="/tmp/hf_datasets_cache/mini_chartqa"
 export RAY_TMPDIR="/tmp/ray"
 export PYTHONDONTWRITEBYTECODE=1
 
-bash acp-commands/repair_env_before_train.sh
-bash scripts/validate.sh
+INCLUDE_QWEN3VL=1 bash acp-commands/install_env_v3.sh
 
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
 N_GPUS=8 \
