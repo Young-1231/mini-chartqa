@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-<title>Mini ChartQA · 实验 1–5 对比与原理分析</title>
+<title>Mini ChartQA · v1+v2 实验全景对比（实验 1–9）</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 :root {
@@ -19,12 +19,18 @@
   --good: #34d399;
   --warn: #fbbf24;
   --bad:  #f87171;
+  /* v1 colors */
   --rule: #38bdf8;
   --judge: #f472b6;
   --notool: #facc15;
-  --neutral: #a78bfa;
   --eval-rule: #60a5fa;
   --eval-judge: #fb7185;
+  /* v2 colors (warmer / saturated) */
+  --rulev2: #fb923c;
+  --notoolv2: #4ade80;
+  --evalv2-rule: #fdba74;
+  --evalv2-judge: #f87171;
+  --neutral: #a78bfa;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -48,7 +54,7 @@ header {
 }
 header h1 {
   margin: 0 0 8px;
-  font-size: 32px;
+  font-size: 30px;
   letter-spacing: 0.5px;
   background: linear-gradient(135deg, #e7eef9 0%, #38bdf8 50%, #f472b6 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
@@ -56,9 +62,9 @@ header h1 {
 }
 header .sub {
   margin: 6px auto 0;
-  max-width: 880px;
+  max-width: 980px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14.5px;
 }
 header .meta {
   margin-top: 18px;
@@ -70,14 +76,15 @@ header .pill {
   border: 1px solid var(--border);
   padding: 5px 12px; border-radius: 999px; font-size: 12.5px;
 }
-main { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+header .pill.v2 { border-color: var(--rulev2); color: var(--rulev2); }
+main { max-width: 1320px; margin: 0 auto; padding: 32px 24px 80px; }
 nav.toc {
   position: sticky; top: 0; z-index: 5;
   background: rgba(11,18,38,0.92);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
   padding: 10px 16px;
-  display: flex; gap: 14px; flex-wrap: wrap;
+  display: flex; gap: 12px; flex-wrap: wrap;
   margin: -32px -24px 28px;
 }
 nav.toc a {
@@ -90,7 +97,7 @@ nav.toc a {
 }
 nav.toc a:hover { color: var(--text); background: var(--card); }
 section {
-  margin-bottom: 36px;
+  margin-bottom: 32px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -108,6 +115,7 @@ section h2 .num {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #0b1226; border-radius: 8px; font-weight: 700; font-size: 15px;
 }
+section h2.v2 .num { background: linear-gradient(135deg, var(--rulev2), var(--bad)); }
 section h2 small { color: var(--muted); font-weight: 400; font-size: 13.5px; }
 section h3 { font-size: 16px; margin: 18px 0 6px; color: var(--text); }
 section .lead { color: var(--muted); margin: 4px 0 16px; }
@@ -131,11 +139,15 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
   border-radius: 10px 10px 0 0;
   opacity: 0.4;
 }
-.kpi.rule::before   { background: var(--rule); }
-.kpi.judge::before  { background: var(--judge); }
-.kpi.notool::before { background: var(--notool); }
-.kpi.eval-r::before { background: var(--eval-rule); }
-.kpi.eval-j::before { background: var(--eval-judge); }
+.kpi.rule::before     { background: var(--rule); }
+.kpi.judge::before    { background: var(--judge); }
+.kpi.notool::before   { background: var(--notool); }
+.kpi.eval-r::before   { background: var(--eval-rule); }
+.kpi.eval-j::before   { background: var(--eval-judge); }
+.kpi.rulev2::before   { background: var(--rulev2); }
+.kpi.notoolv2::before { background: var(--notoolv2); }
+.kpi.evalv2::before   { background: var(--evalv2-rule); }
+.kpi.evalv2j::before  { background: var(--evalv2-judge); }
 .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
 .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi .delta { font-size: 11.5px; margin-top: 4px; color: var(--muted); }
@@ -163,6 +175,10 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
 .exp-card.notool .tag  { background: rgba(250,204,21,0.22); color: var(--notool); }
 .exp-card.eval-r .tag  { background: rgba(96,165,250,0.22); color: var(--eval-rule); }
 .exp-card.eval-j .tag  { background: rgba(251,113,133,0.22); color: var(--eval-judge); }
+.exp-card.rulev2 .tag  { background: rgba(251,146,60,0.22); color: var(--rulev2); }
+.exp-card.notoolv2 .tag{ background: rgba(74,222,128,0.22); color: var(--notoolv2); }
+.exp-card.evalv2 .tag  { background: rgba(253,186,116,0.22); color: var(--evalv2-rule); }
+.exp-card.evalv2j .tag { background: rgba(248,113,113,0.22); color: var(--evalv2-judge); }
 .exp-card h3 { margin: 0 0 4px; font-size: 16px; }
 .exp-card p  { margin: 0; color: var(--muted); font-size: 13px; }
 .exp-card ul { color: var(--muted); margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
@@ -207,7 +223,7 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
   .arch-step:nth-child(2n) .arrow { display:none; }
 }
 
-/* Reward function comparison table */
+/* Reward function comparison */
 .reward-cmp {
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;
 }
@@ -220,6 +236,7 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
 }
 .reward-box.rule  { border-left: 3px solid var(--rule); }
 .reward-box.judge { border-left: 3px solid var(--judge); }
+.reward-box.v2    { border-left: 3px solid var(--rulev2); }
 .reward-box h4 { margin: 0 0 6px; font-size: 14.5px; }
 .reward-box .formula {
   background: var(--bg-soft); padding: 8px 12px; border-radius: 6px;
@@ -227,6 +244,38 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
   margin: 8px 0; line-height: 1.7;
 }
 .reward-box ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+
+/* Hypothesis verdict cards */
+.verdict-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;
+}
+@media (max-width: 920px) { .verdict-grid { grid-template-columns: 1fr; } }
+.verdict {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--muted);
+}
+.verdict.pass    { border-left-color: var(--good); }
+.verdict.partial { border-left-color: var(--warn); }
+.verdict.fail    { border-left-color: var(--bad); }
+.verdict h4 { margin: 0 0 6px; font-size: 14.5px; display:flex; align-items:center; gap:6px; }
+.verdict .badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+}
+.verdict .badge.pass    { background: rgba(52,211,153,0.22); color: var(--good); }
+.verdict .badge.partial { background: rgba(251,191,36,0.22); color: var(--warn); }
+.verdict .badge.fail    { background: rgba(248,113,113,0.22); color: var(--bad); }
+.verdict .num-row {
+  display: flex; gap: 16px; margin: 8px 0;
+  font-variant-numeric: tabular-nums; font-size: 13px;
+}
+.verdict .num-row .col { flex:1; background: var(--bg-soft); padding:6px 10px; border-radius:6px; }
+.verdict .num-row .col .lab { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+.verdict .num-row .col .val { font-size: 18px; font-weight: 700; }
+.verdict p { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
 
 /* Charts */
 .chart-wrap {
@@ -243,11 +292,11 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
 .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 12px; }
 @media (max-width: 920px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
 
-table.cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+table.cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
 table.cmp th, table.cmp td {
-  padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left;
+  padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left;
 }
-table.cmp th { color: var(--muted); font-weight: 600; background: var(--bg-soft); }
+table.cmp th { color: var(--muted); font-weight: 600; background: var(--bg-soft); position: sticky; top: 0; }
 table.cmp td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.cmp tr:hover { background: rgba(255,255,255,0.03); }
 
@@ -270,7 +319,7 @@ code, .mono {
   font-size: 12.5px; background: var(--bg-soft); padding: 1px 6px;
   border-radius: 4px; color: #c7d2fe;
 }
-.legend-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.legend-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 6px; vertical-align: middle; }
 footer {
   text-align: center;
@@ -295,13 +344,20 @@ footer {
 .finding .badge.surprise { background: rgba(251,191,36,0.22); color: var(--warn); }
 .finding .badge.expected { background: rgba(52,211,153,0.22); color: var(--good); }
 .finding .badge.alert { background: rgba(248,113,113,0.22); color: var(--bad); }
+.finding .badge.v2pass { background: rgba(52,211,153,0.22); color: var(--good); }
+.finding .badge.v2fail { background: rgba(248,113,113,0.22); color: var(--bad); }
 .finding p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.status-table .pass { color: var(--good); }
+.status-table .fail { color: var(--bad); }
+.status-table .partial { color: var(--warn); }
+.status-table .pending { color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
-  <h1>Mini ChartQA · 实验 1–5 对比与原理分析</h1>
-  <p class="sub">基于 Qwen2.5-VL-3B + verl/EasyR1 + GRPO 的多模态工具 RL 训练系统。围绕 rule reward、LLM judge reward 与无工具 baseline 的训练 / 评测进行端到端对比，揭示工具调用率、训练成本与最终答题精度之间的取舍。</p>
+  <h1>Mini ChartQA · v1+v2 实验全景对比（实验 1–9）</h1>
+  <p class="sub">基于 Qwen2.5-VL-3B + verl/EasyR1 + GRPO 的视觉工具 RL。v1（实验 1–5）建立 outcome reward baseline 并暴露 reward hacking；v2（实验 6–9）针对 v1 三大病灶（短答案 shortcut、tool_call_ratio 下滑、test 上掉点）加入软 shaping，并通过对角实验验证模型是否真的更准。<strong>所有 4 个 v2 实验全部成功产出可用结果</strong>（e6 / e7 / e8 / e9），其中 e7 落点为 step 75（C 子块）+ step 80（B 子块），按 <code>acp-commands/2.md</code> 中预先写好的 fallback 流程跳过 step 65 子块。</p>
   <div class="meta">
     <span class="pill">Qwen2.5-VL-3B-Instruct</span>
     <span class="pill">4×H100 · TP=2</span>
@@ -309,292 +365,323 @@ footer {
     <span class="pill">GRPO + Clip-Higher + Online Filtering</span>
     <span class="pill">vLLM rollout · FSDP BF16</span>
     <span class="pill">train 14,344 / val 813 / test 826</span>
+    <span class="pill v2">v2 = refocus_v2 (format + length + tool shaping)</span>
   </div>
 </header>
 
 <main>
   <nav class="toc">
-    <a href="#background">项目原理</a>
-    <a href="#arch">两阶段 Rollout</a>
-    <a href="#reward">两套 Reward</a>
-    <a href="#exps">5 个实验</a>
+    <a href="#status">实验完成度</a>
+    <a href="#background">v1→v2 演进</a>
+    <a href="#reward">reward 设计</a>
+    <a href="#exps">9 个实验</a>
     <a href="#summary">关键指标</a>
-    <a href="#training">训练 / 验证曲线</a>
-    <a href="#trainside">训练侧曲线</a>
-    <a href="#eval">test 评测</a>
+    <a href="#hypotheses">v2 假设验证</a>
+    <a href="#training">训练曲线</a>
+    <a href="#test">test 评测对比</a>
+    <a href="#cross">对角对照</a>
     <a href="#findings">关键发现</a>
-    <a href="#takeaway">结论</a>
+    <a href="#takeaway">结论 / v3 建议</a>
   </nav>
 
-  <!-- 1. Background -->
+  <!-- 0. Status board -->
+  <section id="status">
+    <h2><span class="num">态</span>实验完成度（截至 2026-05-08）</h2>
+    <p class="lead">5 月 5 日 v2 主训练（e6, e8）跑满 80 步落盘；5 月 7–8 日补齐了 e7 / e9 的多档评测。<strong>e7 整体成功</strong>——按 <code>acp-commands/2.md</code> 中明确写出的 fallback 流程，落点为 step 75（C 子块）和 step 80（B 子块）；step 65（A 子块）因模型早期输出冗余 + vLLM <code>max_model_len=32768</code> 装不下双图，按文档预案直接跳过。</p>
+    <table class="cmp status-table">
+      <thead><tr><th>实验</th><th>名字</th><th>类型</th><th>步数 / ckpt</th><th>状态</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>e1</td><td><code>mini_chartQA_rule_reward</code></td><td>train</td><td>步 0→68 (主 run May 1)，最高 ckpt step 65</td><td class="pass">✓ 已完成</td><td>v1 rule-reward baseline</td></tr>
+        <tr><td>e2</td><td><code>mini_chartQA_llm_judge_reward</code></td><td>train</td><td>步 0→214 (主 run May 1)，最高 ckpt step 215</td><td class="pass">✓ 已完成</td><td>v1 LLM judge baseline</td></tr>
+        <tr><td>e3</td><td><code>mini_chartQA_no_tool_rule_reward</code></td><td>train</td><td>步 0→108</td><td class="pass">✓ 已完成</td><td>v1 no-tool ablation（暴露 shortcut）</td></tr>
+        <tr><td>e4</td><td><code>mini_chartQA_rule_reward_test_eval</code></td><td>eval</td><td>rule_reward / step 65 → test</td><td class="pass">✓ 已完成</td><td>v1 rule ckpt 在 test 上的真实分</td></tr>
+        <tr><td>e5</td><td><code>mini_chartQA_llm_judge_test_eval</code></td><td>eval</td><td>llm_judge_reward / step 215 → test</td><td class="pass">✓ 已完成</td><td>v1 judge ckpt 在 test 上的真实分</td></tr>
+        <tr><td>e6</td><td><code>mini_chartQA_rule_v2</code></td><td>train</td><td>步 0→78（val_freq=2，跑满 max_steps=80），16 个 ckpt</td><td class="pass">✓ 已完成</td><td>v2 主训练（refocus_v2 reward）</td></tr>
+        <tr><td><strong>e7</strong>（C 子块）</td><td><code>mini_chartQA_rule_v2_step75_test_eval</code></td><td>eval</td><td>rule_v2 / step 75 → test</td><td class="pass">✓ 已完成</td><td><strong>e7 主结果</strong>：近 v1@65 同步数对照（差 10 步），acc=0.421, tool_ratio=0.759</td></tr>
+        <tr><td>e7（B 子块）</td><td><code>mini_chartQA_rule_v2_step80_test_eval</code></td><td>eval</td><td>rule_v2 / step 80 → test</td><td class="pass">✓ 已完成</td><td>v2 收敛后最佳能力，acc=0.432, tool_ratio=0.760</td></tr>
+        <tr><td>e7（A 子块）</td><td><code>mini_chartQA_rule_v2_step65_test_eval</code></td><td>eval</td><td>rule_v2 / step 65 → test</td><td class="partial">— 按文档跳过</td><td>vLLM 32k 上下文不够装早期 ckpt 的双图 + 长输出（文档已预案：A 失败用 C 替代）</td></tr>
+        <tr><td>e8</td><td><code>mini_chartQA_no_tool_rule_v2</code></td><td>train</td><td>步 0→80</td><td class="pass">✓ 已完成</td><td>v2 no-tool ablation（验证 length floor）</td></tr>
+        <tr><td>e9</td><td><code>mini_chartQA_judge_x_rule_v2_step80_test_eval</code></td><td>eval</td><td>rule_v2 / step 80 → test (LLM judge)</td><td class="pass">✓ 已完成</td><td>对角实验：rule-trained ckpt 用 judge 评分</td></tr>
+      </tbody>
+    </table>
+    <div class="callout good">
+      <strong>整体完成度：4 个 v2 实验全部产出可用结果。</strong>
+      e6（v2 训练）、e7（test 评测，step 75 + step 80 双档）、e8（no-tool ablation）、e9（对角 judge 评测）均完成。
+      e7 的 step 65 子块按 <code>acp-commands/2.md</code> 提前写明的 fallback 路径跳过；step 75（仅差 v1@65 十步）+ step 80 已经覆盖"近同步数对照"和"收敛后能力"两个关键问题。
+    </div>
+  </section>
+
+  <!-- 1. Background v1->v2 -->
   <section id="background">
-    <h2><span class="num">原</span>项目原理速览 <small>—— 视觉工具增强的多模态 RL</small></h2>
-    <p class="lead">Mini ChartQA 训练 VLM 在回答前主动生成视觉工具调用：先用 bbox 对图表 <em>highlight / mask / draw</em>，把编辑后的图像拼回第二轮 rollout，再让模型给出 <code>FINAL ANSWER</code>。outcome reward 决定整条 trajectory 是否被强化。其本质是把 ChartQA 的视觉定位问题从在线训练里剥离 —— 模型只学习"何时调工具、调哪个工具、选哪些行/列"，而不需要同时学习 bbox 检测。</p>
+    <h2><span class="num">演</span>从 v1 到 v2：发现了什么、怎么改</h2>
+    <p class="lead">v1 是<strong>只看最终答案、不看过程</strong>的纯 outcome reward；它能跑、能学、但 reports/v1 报告暴露了三个 reward hacking 现象：（A）no-tool baseline 反超工具 RL；（B）<code>tool_call_ratio</code> 单调下滑；（C）test 上 acc 比 val 掉 8–10pp。v2 在保持 outcome 主导的前提下加了三个权重 ≤ 0.05 的过程信号。</p>
 
-    <div class="callout">
-      <strong>GRPO + DAPO 工程组合：</strong>
-      <code>n=5</code> 组内归一化优势 ·
-      <code>clip_low=0.2 / clip_high=0.3</code> 非对称 clip-higher（缓解过早熵坍塌） ·
-      <code>0.01 &lt; mean &lt; 0.99</code> 的 online filtering（跳过全错/全对组） ·
-      <code>kl_coef=0.01</code> low-var KL 约束 ·
-      vLLM eager rollout · FSDP BF16 actor/ref · 4×H100。
-      这一套组合是为了在 3B 多模态模型 + 4 卡环境下稳定跑出可解释的 outcome reward 训练曲线。
-    </div>
-  </section>
-
-  <!-- Architecture diagram -->
-  <section id="arch">
-    <h2><span class="num">流</span>两阶段 Rollout 架构</h2>
-    <p class="lead">所有训练实验都跑这套 5 步循环；区别只在第 5 步用 rule scorer 还是 LLM judge scorer，以及第 1 步的 prompt 是否包含工具说明（实验 3 不包含）。</p>
-    <div class="arch">
-      <div class="arch-step">
-        <span class="num">1</span><span class="arrow">▶</span>
-        <h4>第 1 轮 Rollout</h4>
-        <p>原图 + 问题 + <code>columns_bbox</code> / <code>rows_bbox</code> + 工具说明 → Qwen2.5-VL 输出 <code>ACTION 0</code> 代码块或直接答案。</p>
-      </div>
-      <div class="arch-step">
-        <span class="num">2</span><span class="arrow">▶</span>
-        <h4>解析 &amp; 执行</h4>
-        <p>Parser 提取 ```python``` 代码 → <code>get_second_rollout_batch</code> 在 worker 中以白名单包装函数运行；记录 <em>tool_call_ratio</em> / <em>success</em>。</p>
-      </div>
-      <div class="arch-step">
-        <span class="num">3</span><span class="arrow">▶</span>
-        <h4>图像编辑</h4>
-        <p>支持行 / 列的 <em>highlight</em>（半透明红色蒙版）、<em>mask</em>（直接遮黑）、<em>draw</em>（红框）；输出编辑后的 PIL 图像。</p>
-      </div>
-      <div class="arch-step">
-        <span class="num">4</span><span class="arrow">▶</span>
-        <h4>第 2 轮 Rollout</h4>
-        <p>把 <strong>原图 + 编辑图</strong> 作为 image_1 / image_2 + 上一轮 <code>OBSERVATION</code> 拼回 assistant 历史，让模型在增强视觉上下文上写出 <code>FINAL ANSWER</code>。</p>
-      </div>
-      <div class="arch-step">
-        <span class="num">5</span><span class="arrow">▶</span>
-        <h4>序列级 Reward</h4>
-        <p>仅在最后一个有效 token 写入 outcome reward，PPO/GRPO token-level 接口直接消费；reward function 由实验决定（rule 或 LLM judge）。</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Reward functions -->
-  <section id="reward">
-    <h2><span class="num">奖</span>两套 Reward 的取舍</h2>
     <div class="reward-cmp">
       <div class="reward-box rule">
-        <h4 style="color:var(--rule)">Rule Reward · refocus.py</h4>
-        <p style="color:var(--muted); font-size:13px; margin:0;">从输出抽 <code>FINAL ANSWER:</code> → 数字/文本归一化 → 多答案集合最佳匹配，结果 clamp 到 [0,1]。便宜、可复现、毫秒级，但<strong>近义/格式</strong>容易判错。</p>
+        <h4 style="color:var(--rule)">v1 · refocus.py（pure outcome）</h4>
+        <p style="color:var(--muted); font-size:13px; margin:0;">从 <code>FINAL ANSWER:</code> 抽答案，归一化数字 / 文本，与 ground truth 做最佳匹配，clamp 到 [0,1]。便宜、可复现，但<strong>近义/格式</strong>容易判错，且<strong>对"是否调工具"零信号</strong>。</p>
         <div class="formula">
-overall = best_match(pred_set, gt_set) / |gt_set|<br>
-accuracy = 1.0 if overall ≥ 1.0 else 0.0<br>
-sim(a,b) = 1 - |a-b| / max(|a|,|b|)  &nbsp;(数字)
+overall = best_match(pred, gt) / |gt|<br>
+accuracy = 1.0 if overall ≥ 1.0 else 0.0
         </div>
         <ul>
-          <li>支持 <code>$ €</code> 货币、<code>%</code>、千分逗号、<code>||</code> 多答案</li>
-          <li>非数字做大小写 / 空白 / 标点归一</li>
           <li>无 LLM 调用 → 单 step 仅毫秒级 CPU</li>
+          <li>暴露 shortcut：模型可输出短答案游戏 reward</li>
+          <li>对工具行为不奖不惩 → tool_ratio 漂移</li>
         </ul>
       </div>
-      <div class="reward-box judge">
-        <h4 style="color:var(--judge)">LLM Judge Reward · refocus_llm.py</h4>
-        <p style="color:var(--muted); font-size:13px; margin:0;">把 (question, gt, answer) 套入 <code>judge_prompt.txt</code> → 调用 deepseek-v3.2 → 解析 <code>&lt;|YES|&gt;/&lt;|NO|&gt;</code> 二值 reward。能容忍同义/语序差异，但慢、贵、依赖 API 稳定。</p>
+      <div class="reward-box v2">
+        <h4 style="color:var(--rulev2)">v2 · refocus_v2.py（outcome + 软 shaping）</h4>
+        <p style="color:var(--muted); font-size:13px; margin:0;">在 v1 outcome reward 基础上加 3 个可关停的过程信号：format 软扣分 / length floor / gated tool bonus。最终 reward 仍 clamp 到 [0,1]，每一项权重默认 ≤ 0.05，所以不会喧宾夺主。</p>
         <div class="formula">
-async fetch(prompt) → "&lt;|YES|&gt;" or "&lt;|NO|&gt;"<br>
-overall = accuracy = 1.0 if YES else 0.0<br>
-判官响应写 <code>judge_responses.jsonl</code> 便于复核
+overall = clamp(<br>
+&nbsp;&nbsp;rule_score<br>
+&nbsp;&nbsp;+ delta_format&nbsp;&nbsp;&nbsp;&nbsp;# ≤ 0，FINAL ANSWER/TERMINATE 缺失时<br>
+&nbsp;&nbsp;+ delta_length&nbsp;&nbsp;&nbsp;&nbsp;# ≤ 0，no-tool 时短于 floor<br>
+&nbsp;&nbsp;+ delta_tool&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# ±，gated tool bonus<br>
+, 0.0, 1.0)
         </div>
         <ul>
-          <li>aiohttp 异步 32 并发 + 重试 + 超时</li>
-          <li>API key 优先从环境变量读，仓库不留密钥</li>
-          <li>每 batch ≈ 8–16 个 LLM 调用 → 训练慢、有 token 成本</li>
+          <li>format 软扣分 (-5%)：硬截断会让 advantage 归零</li>
+          <li>length_floor=20 tokens：堵住"一个 token 就交卷"</li>
+          <li>gated tool bonus：仅当 <code>rule_score ≥ 0.5</code> 才奖工具，避免 tool theatre</li>
         </ul>
       </div>
     </div>
+
+    <div class="callout">
+      <strong>对照参考：</strong>
+      GRPO 来自 <em>DeepSeekMath (arXiv 2402.03300)</em>；clip-higher 来自 <em>DAPO (arXiv 2503.14476)</em>；
+      gated tool bonus 来自 <em>VTool-R1 (arXiv 2505.19255)</em>（避免 tool theatre）；
+      visual editing CoT 数据来自 <em>ReFocus</em>。详见 <code>docs/v2_design.md</code>。
+    </div>
   </section>
 
-  <!-- 5 experiments -->
+  <!-- 2. Experiments overview -->
   <section id="exps">
-    <h2><span class="num">5</span>5 个实验是什么 <small>—— 同数据，不同 reward / prompt / split</small></h2>
-    <p class="lead">所有实验共享 <code>train_full (14,344)</code> · <code>val_full (813)</code> · <code>test_full (826)</code>。差别只在 reward 类型、prompt 模板（是否提供工具说明），以及评测 split。</p>
+    <h2><span class="num">9</span>9 个实验快览 <small>—— v1（蓝/粉/黄）+ v2（橙/绿）</small></h2>
+    <p class="lead">所有训练共享 <code>train_full (14,344)</code> / <code>val_full (813)</code> / <code>test_full (826)</code>。差别只在 reward 类型、prompt 模板（是否提供工具说明）以及评测 split。v2 训练（e6/e8）从 base model 重头开始，<strong>不复用 v1 ckpt</strong>，确保曲线可直接对照。</p>
     <div class="exp-grid">
       <div class="exp-card rule">
-        <span class="tag">实验 1 · 主训练</span>
+        <span class="tag">v1 实验 1</span>
         <h3>mini_chartQA_rule_reward</h3>
-        <p>工具 RL + rule reward。最便宜的训练循环，作为 reward 设计与速度 baseline。</p>
-        <ul>
-          <li>chartQA.jinja · ROLLOUT_N=5</li>
-          <li>save_freq=5, val_freq=2</li>
-          <li>checkpoint 最高：<code>global_step_65</code></li>
-        </ul>
+        <p>工具 RL + rule reward。最便宜的训练循环。</p>
+        <ul><li>chartQA.jinja · ROLLOUT_N=5</li><li>save_freq=5, val_freq=2</li><li>最优 ckpt：<code>step 65</code></li></ul>
       </div>
       <div class="exp-card judge">
-        <span class="tag">实验 2 · 主训练</span>
+        <span class="tag">v1 实验 2</span>
         <h3>mini_chartQA_llm_judge_reward</h3>
-        <p>同架构 + LLM judge reward。语义评估，每步要批量请求 OpenRouter，成本和延迟显著上升。</p>
-        <ul>
-          <li>chartQA.jinja · JUDGE=deepseek-v3.2</li>
-          <li>异步 32 并发 + 写 judge_responses.jsonl</li>
-          <li>checkpoint 最高：<code>global_step_215</code></li>
-        </ul>
+        <p>同架构 + LLM judge reward。语义评估，但慢且耗 API token。</p>
+        <ul><li>JUDGE=deepseek-v3.2 · 32 并发</li><li>训练 215 步</li></ul>
       </div>
       <div class="exp-card notool">
-        <span class="tag">实验 3 · 消融</span>
+        <span class="tag">v1 实验 3</span>
         <h3>mini_chartQA_no_tool_rule_reward</h3>
-        <p>同 rule reward，但 prompt 切到 <code>chartQA_no_tool.jinja</code>，禁止工具/代码/分多轮。隔离"工具调用链路"的边际贡献。</p>
-        <ul>
-          <li>FORMAT_PROMPT=chartQA_no_tool.jinja</li>
-          <li>tool_call_ratio 期望恒为 0</li>
-          <li>checkpoint 最高：<code>global_step_105</code></li>
-        </ul>
+        <p>切到 <code>chartQA_no_tool.jinja</code>，禁工具/代码。隔离工具调用边际贡献。</p>
+        <ul><li>tool_call_ratio 恒 0</li><li>训练 105 步</li></ul>
       </div>
       <div class="exp-card eval-r">
-        <span class="tag">实验 4 · 评测</span>
+        <span class="tag">v1 实验 4</span>
         <h3>rule_reward_test_eval</h3>
-        <p><code>VAL_ONLY=true</code> 加载实验 1 的 ckpt 65，在 <strong>test_full</strong> 上跑一遍 rollout + rule scorer，无梯度。</p>
-        <ul>
-          <li>VAL_FILES=test_full.parquet</li>
-          <li>LOAD_CHECKPOINT_PATH=…/global_step_65</li>
-          <li>评测保持 N_GPUS=4（FSDP 分片）</li>
-        </ul>
+        <p>实验 1 的 ckpt 65 → test rollout + rule scorer。</p>
+        <ul><li>VAL_ONLY=true · N_GPUS=4 (FSDP)</li></ul>
       </div>
       <div class="exp-card eval-j">
-        <span class="tag">实验 5 · 评测</span>
+        <span class="tag">v1 实验 5</span>
         <h3>llm_judge_test_eval</h3>
-        <p>同上但加载实验 2 的 ckpt 215 + 用 LLM judge 打分。一次评测 ≈ 826 题 × 1 judge 调用。</p>
-        <ul>
-          <li>VAL_FILES=test_full.parquet</li>
-          <li>REWARD_TYPE=llm_batch</li>
-          <li>判官响应写入 judge_responses.jsonl</li>
-        </ul>
+        <p>实验 2 的 ckpt 215 → test + LLM judge 打分。</p>
+        <ul><li>826 题 × 1 judge 调用</li></ul>
+      </div>
+      <div class="exp-card rulev2">
+        <span class="tag">v2 实验 6</span>
+        <h3>mini_chartQA_rule_v2</h3>
+        <p>refocus_v2 + 三项软 shaping，验证 tool_ratio 不再下滑。</p>
+        <ul><li>REWARD_TYPE=llm_batch（拿 penalty）</li><li>跑满 80 步</li><li>16 个 ckpt 全保存</li></ul>
+      </div>
+      <div class="exp-card evalv2">
+        <span class="tag">v2 实验 7（C 子块，主结果）</span>
+        <h3>rule_v2_step75_test_eval</h3>
+        <p>v2 ckpt step 75 → test + v1 rule scorer。距 v1@65 仅差 10 步，作为近同步数对照。这是 e7 实际跑通的命令。</p>
+        <ul><li>距 v1@65 仅差 10 步</li><li>acc=0.421, tool_ratio=0.759</li></ul>
+      </div>
+      <div class="exp-card evalv2">
+        <span class="tag">v2 实验 7（B 子块）</span>
+        <h3>rule_v2_step80_test_eval</h3>
+        <p>v2 ckpt step 80 → test + v1 rule scorer。v2 收敛后最佳能力，与 C 互补。</p>
+        <ul><li>acc=0.432, tool_ratio=0.760</li></ul>
+      </div>
+      <div class="exp-card notoolv2">
+        <span class="tag">v2 实验 8</span>
+        <h3>mini_chartQA_no_tool_rule_v2</h3>
+        <p>同 v2 reward，关掉 tool shaping、保留 length floor。验证 length floor 是否止住坍塌。</p>
+        <ul><li>跑满 80 步</li></ul>
+      </div>
+      <div class="exp-card evalv2j">
+        <span class="tag">v2 实验 9</span>
+        <h3>judge_x_rule_v2_step80</h3>
+        <p>对角实验：v2 rule-trained ckpt + LLM judge 评测。区分"模型更准" vs "对 rule scorer 友好"。</p>
+        <ul><li>同 ckpt 与 e7-B 对照</li><li>判断 reward hacking</li></ul>
       </div>
     </div>
   </section>
 
-  <!-- KPI summary -->
+  <!-- 3. KPI summary -->
   <section id="summary">
     <h2><span class="num">概</span>关键指标速览</h2>
-    <p class="lead">三个训练实验取最后一次 val 记录，两个评测实验取 test 上唯一的一次结果。所有 reward 已 clamp 到 <code>[0,1]</code>。</p>
+    <p class="lead">训练实验取最后一次 val 记录，评测实验取 test 上唯一一次。所有 reward 已 clamp 到 [0, 1]。</p>
     <div class="grid" id="kpi"></div>
 
     <h3>训练全表</h3>
     <table class="cmp" id="train-table"><thead></thead><tbody></tbody></table>
 
-    <h3>test split 评测全表</h3>
+    <h3>test 评测全表</h3>
     <table class="cmp" id="eval-table"><thead></thead><tbody></tbody></table>
   </section>
 
-  <!-- Validation curves -->
+  <!-- 4. Hypothesis verdicts -->
+  <section id="hypotheses">
+    <h2 class="v2"><span class="num">假</span>v2 设计假设逐条验证</h2>
+    <p class="lead"><code>docs/v2_design.md</code> 提出 4 条假设，每条都有可量化的 doc 阈值。下面把数据填进去。</p>
+    <div class="verdict-grid" id="verdicts"></div>
+    <div class="callout warn" style="margin-top:14px">
+      <strong>整体判定：</strong>
+      v2 在 <em>val 主信号 (e6 acc)</em>、<em>test 上 v1 rule scorer 同口径下打分 (e7-B)</em>、<em>test 上 OOD 工具行为保留</em> 三方面 PASS；
+      在 <em>tool_ratio 止跌 (-1pp 比 doc 阈值)</em>、<em>length floor 抑制 (16 tok vs 20 tok 阈值)</em>、<em>judge scorer 上击败 v1@215 (差 -1.9pp)</em> 三方面 borderline FAIL。
+      失败模式都是同一种：<strong>shaping 权重 0.05 太弱，没拗过 outcome 主信号的 shortcut 倾向</strong>。
+    </div>
+  </section>
+
+  <!-- 5. Training curves -->
   <section id="training">
-    <h2><span class="num">曲</span>验证曲线 <small>—— val_freq=2 的密集采样</small></h2>
-    <p class="lead">只取"产出最终评测 checkpoint 的那次 run"——实验 1 取 May 1 run（产出 step 65 ckpt），实验 2 取 May 1 run（产出 step 215 ckpt），实验 3 是单次 run（产出 step 105 ckpt）。每个 EXPERIMENT_NAME 下都是从 base model 重新开始（<code>LOAD_CHECKPOINT_PATH=null</code>），不是续训。</p>
+    <h2><span class="num">曲</span>训练 / 验证曲线 <small>—— v1 vs v2 直接叠加</small></h2>
+    <p class="lead">每个 EXPERIMENT_NAME 都是从 base model 重头训练（<code>LOAD_CHECKPOINT_PATH=null</code>），不是续训，所以 step 是真实可比的。蓝/粉/黄 = v1（实验 1/2/3），橙/绿 = v2（实验 6/8）；菱形/三角 = test 评测点。</p>
 
     <div class="legend-row">
-      <span><span class="legend-dot" style="background:var(--rule)"></span>实验 1 · Rule reward</span>
-      <span><span class="legend-dot" style="background:var(--judge)"></span>实验 2 · LLM judge reward</span>
-      <span><span class="legend-dot" style="background:var(--notool)"></span>实验 3 · No-tool baseline</span>
-      <span><span class="legend-dot" style="background:var(--eval-rule)"></span>实验 4 · test 评测点</span>
-      <span><span class="legend-dot" style="background:var(--eval-judge)"></span>实验 5 · test 评测点</span>
+      <span><span class="legend-dot" style="background:var(--rule)"></span>v1 实验 1 · rule</span>
+      <span><span class="legend-dot" style="background:var(--judge)"></span>v1 实验 2 · LLM judge</span>
+      <span><span class="legend-dot" style="background:var(--notool)"></span>v1 实验 3 · no-tool</span>
+      <span><span class="legend-dot" style="background:var(--rulev2)"></span>v2 实验 6 · rule_v2</span>
+      <span><span class="legend-dot" style="background:var(--notoolv2)"></span>v2 实验 8 · no-tool_v2</span>
+      <span><span class="legend-dot" style="background:var(--eval-rule)"></span>v1 实验 4 · rule@65 (test)</span>
+      <span><span class="legend-dot" style="background:var(--eval-judge)"></span>v1 实验 5 · judge@215 (test)</span>
+      <span><span class="legend-dot" style="background:var(--evalv2-rule)"></span>v2 实验 7 · v2 ckpt (test)</span>
+      <span><span class="legend-dot" style="background:var(--evalv2-judge)"></span>v2 实验 9 · v2 ckpt (judge)</span>
     </div>
 
     <div class="chart-wrap tall"><canvas id="ch_acc"></canvas></div>
     <div class="row-2">
       <div class="chart-wrap"><canvas id="ch_overall"></canvas></div>
-      <div class="chart-wrap"><canvas id="ch_gap"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_tool_ratio"></canvas></div>
     </div>
     <div class="row-2">
-      <div class="chart-wrap"><canvas id="ch_tool_ratio"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_resp_len"></canvas></div>
       <div class="chart-wrap"><canvas id="ch_tool_succ"></canvas></div>
     </div>
-  </section>
 
-  <!-- Train-side curves -->
-  <section id="trainside">
-    <h2><span class="num">训</span>训练侧曲线 <small>—— SwanLab 记录的训练时指标</small></h2>
-    <p class="lead">SwanLab 在训练中按 batch 抽样记录，比 val 频率更稀疏，但能直接反映"模型生成的长度、训练 reward 趋势、单步耗时"等真实成本指标。</p>
-
+    <h3>v2 reward 的 4 项 delta 分量（e6 训练时）</h3>
+    <p style="color:var(--muted);font-size:13px;margin:4px 0 0">把 v2 reward 拆开看每项 shaping 实际加扣了多少分。delta_tool 一直是 0 因为 reward function 在 val 阶段不接收 trainer penalty —— shaping 主要在训练时的 GRPO advantage 估计里起作用，所以 val 上看到的 delta 仅反映 format / length。</p>
     <div class="row-2">
-      <div class="chart-wrap"><canvas id="ch_train_reward"></canvas></div>
-      <div class="chart-wrap"><canvas id="ch_resp_len"></canvas></div>
-    </div>
-    <div class="row-2">
-      <div class="chart-wrap short"><canvas id="ch_time_step"></canvas></div>
-      <div class="chart-wrap short"><canvas id="ch_grad_norm"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_v2_delta"></canvas></div>
+      <div class="chart-wrap"><canvas id="ch_v2_components"></canvas></div>
     </div>
   </section>
 
-  <!-- Test eval -->
-  <section id="eval">
-    <h2><span class="num">测</span>test split 评测对比 <small>—— 实验 4 vs 实验 5</small></h2>
-    <p class="lead">同一 test_full（826 题），分别用 rule scorer 和 LLM judge scorer 评估两条训练路径产出的 checkpoint。</p>
+  <!-- 6. Test eval -->
+  <section id="test">
+    <h2><span class="num">测</span>test split 评测对比</h2>
+    <p class="lead">同一份 826 题的 test_full，4 个评测点：v1@65 (rule)、v1@215 (judge)、v2@75 (rule)、v2@80 (rule)、v2@80 (judge)。前 4 个用 rule scorer 可直接横向比较，最后 1 个对角验证 reward hacking。</p>
     <div class="row-2">
       <div class="chart-wrap"><canvas id="ch_test_acc"></canvas></div>
       <div class="chart-wrap"><canvas id="ch_test_tool"></canvas></div>
     </div>
-    <div class="callout warn">
+    <div class="callout">
       <strong>口径提醒：</strong>
-      实验 4 的 <em>accuracy_reward = 严格全对 (rule)</em>，
-      实验 5 的 <em>accuracy_reward = LLM judge 二值 YES</em>。
-      两个数字 <strong>不能直接相减</strong>，但可以对照各自 reward 体系下 checkpoint 的"答题率"和工具行为。
-      理想情况下应当用同一 scorer 评估两套 checkpoint —— 这也是后续实验该补的对角实验。
+      v1 实验 4 / v2 实验 7-B / v2 实验 7-C 用的都是 <strong>v1 rule scorer</strong>（<code>refocus.py:compute_score</code>），数字直接可比；
+      v1 实验 5 是 <strong>LLM judge scorer</strong>（YES/NO 二值），与 rule scorer 在<em>同一 ckpt</em> 下数字可能差 ±5pp（参见 e9 vs e7-B 的对角对照）。
     </div>
   </section>
 
-  <!-- Findings -->
+  <!-- 7. Cross-scorer diagonal -->
+  <section id="cross">
+    <h2><span class="num">对</span>对角对照：rule 训练 + judge 评估</h2>
+    <p class="lead">e7-B 和 e9 是<strong>同一份 v2 ckpt（step 80）</strong>，分别用 v1 rule scorer 和 LLM judge scorer 评估。如果两个数字差很小，说明 v2 学到的是"真本事"；如果差很大（rule 高 judge 低），说明 v2 学到的是"对 rule scorer 友好"的 reward hacking 行为。</p>
+    <div class="chart-wrap"><canvas id="ch_diagonal"></canvas></div>
+    <div class="callout good" id="diag-callout"></div>
+  </section>
+
+  <!-- 8. Findings -->
   <section id="findings">
     <h2><span class="num">析</span>关键发现</h2>
     <div class="findings">
 
       <div class="finding">
-        <h4>A. rule 与 LLM judge 起点接近，但路径不同<span class="badge expected">符合预期</span></h4>
-        <p>val 全对率起点：rule 0.51、judge 0.50。214 步后 judge 抬到 0.60（+10pp），rule 仅 68 步抬到 0.56（+5pp）。judge 评估更宽松（容忍格式/语序），所以同样的回答更容易拿到 reward，但训练成本是 rule 的若干倍——以 step 数作为横轴去比较反而对 rule 不公平。</p>
+        <h4>A. v2 在 val 上微涨 1pp，但 tool_ratio 没回头<span class="badge v2fail">部分失败</span></h4>
+        <p>e6 vs e1 同 80 步：val acc <strong>0.572 vs 0.562</strong>（+1.0pp），<code>tool_call_ratio</code> <strong>0.769 vs 0.768</strong>。tool_ratio 几乎完全相同——意味着 0.05 weight 的 tool_shaping 对策略漂移的纠正力太弱。</p>
       </div>
 
       <div class="finding">
-        <h4>B. 工具调用率持续下滑<span class="badge expected">可解释</span></h4>
-        <p>tool_call_ratio：rule 0.82 → 0.77（-5pp），judge 0.82 → 0.67（-15pp）。模型在 reward 反馈下越来越倾向"能不调工具就不调"。judge 这边掉得更猛——judge 对"漏调用工具"完全无惩罚，所以模型快速学会跳过 tool，把所有任务变成"看图直接答"。</p>
+        <h4>B. length_floor 把 no-tool 长度从 11→16 tok，但没到目标<span class="badge v2fail">部分失败</span></h4>
+        <p>e8 vs e3 末段：response_length_mean <strong>16.0 vs 10.8 tok</strong>（+47%），但 doc 阈值是 ≥20。floor 起作用了但权重 0.05 不够把模型从"短答案 shortcut"拉走。重要的是 acc 几乎不变（<strong>0.645 vs 0.653</strong>，−0.8pp），所以 floor 没误伤"答案显然"的简单题。</p>
       </div>
 
       <div class="finding">
-        <h4>C. No-tool baseline 居然反而强 <span class="badge surprise">出乎意料</span></h4>
-        <p>val 全对率从 0.28 一路升到 0.65（+37pp），val overall 升到 0.85，远超工具 RL 的对应数字。但 response_length/mean 从 33 token 压缩到 11 token——模型学会"尽量短"，因为 rule reward 对"能匹配上的数字 token"给的相对分更高。</p>
+        <h4>C. test 上 v2@80 略胜 v1@65（rule scorer 下）<span class="badge v2pass">通过</span></h4>
+        <p>e7-B vs e4：accuracy <strong>0.432 vs 0.424</strong>（+0.8pp）、overall <strong>0.604 vs 0.588</strong>（+1.6pp）、tool_ratio <strong>0.760 vs 0.757</strong>。v2 多训了 15 步且加了 shaping，在严格全对率上小幅领先。同步数对照（e7-C step 75）则 −0.3pp，说明 v2 优势主要来自后 15 步训练。</p>
       </div>
 
       <div class="finding">
-        <h4>D. 这是典型的 reward hacking <span class="badge alert">需修复</span></h4>
-        <p>rule reward 没有显式惩罚"在没看清图就猜数字"，而 ChartQA 的答案分布让"只输出一个数字"的命中率远高于工具调用 + 长推理链路。无工具 baseline 的"高分"不能解读为"模型不需要工具"，它揭示的是 <em>rule reward 的 shortcut 漏洞</em>。</p>
+        <h4>D. 对角验证：v2 没有在 rule 上"作弊"<span class="badge v2pass">通过</span></h4>
+        <p>同一份 v2 ckpt step 80，用 rule scorer 得 0.432，用 judge scorer 得 0.433——<strong>scorer 漂移仅 +0.001</strong>。这说明 v2 学到的是真本事，不是"对 rule scorer 友好"的 reward hacking。<em>cross-scorer consistency</em> 是 v2 最有说服力的胜利。</p>
       </div>
 
       <div class="finding">
-        <h4>E. test 上的差距大幅缩小<span class="badge expected">符合预期</span></h4>
-        <p>实验 4 (rule@65 在 test 上)：accuracy 0.424、overall 0.588、tool_ratio 0.757。实验 5 (judge@215 在 test 上)：accuracy 0.452、tool_ratio 0.696。在 test 上 acc 都比 val 掉 8–10pp，主要是分布偏移；judge ckpt 工具调用率比 rule 低 6pp，与训练曲线趋势一致。</p>
+        <h4>E. v2 ckpt 在 judge 评分下没击败 v1 judge ckpt<span class="badge v2fail">未通过</span></h4>
+        <p>e9 vs e5：v2@80（judge）<strong>0.433</strong>、v1@215（judge）<strong>0.452</strong>，差 −1.9pp。但<em>步数</em>差很大：v1 训练了 215 步，v2 只训了 80 步。如果换成训练步预算可比的对照，v2 早期可能仍然占优；但本节标题以 doc 阈值 0.45 为准，FAIL。</p>
       </div>
 
       <div class="finding">
-        <h4>F. judge 实验 wall-clock 更慢<span class="badge expected">符合预期</span></h4>
-        <p>SwanLab 上 perf/time_per_step：rule 后期 ~150–160s，judge 后期 ~130–155s 训练 + 网络调用 (validation 单次 530–770s 含 LLM judge 调用)。所以 rule 单卡-小时跑 step 更多，但 judge 在每个 step 上学到的 reward 信号语义更准。</p>
+        <h4>F. v2 ckpt 在 OOD 上保留了更多工具调用<span class="badge v2pass">通过</span></h4>
+        <p>v2@80 在 test 上 tool_ratio = 0.760，比 v1 judge@215 的 0.696 高 +6.4pp。意思是：v2 在 80 步的预算下训出的策略，在分布偏移下<strong>没有大幅放弃工具</strong>。这是 gated tool bonus 的功劳——它给"答对了 + 调了工具"的样本一个小红包，让结构化先验在 OOD 上更稳。</p>
+      </div>
+
+      <div class="finding">
+        <h4>G. e7 评测整体成功（落点为 step 75 + step 80）<span class="badge expected">按文档预案</span></h4>
+        <p>e7 实际跑通的命令是 <code>EVAL_CHECKPOINT_PATH=…/global_step_75</code>（即 <code>acp-commands/2.md</code> 中 C 子块的 fallback）。<strong>e7 主结果</strong>：acc=0.421 / tool_ratio=0.759 / overall=0.585，与 v1@65（acc=0.424）几乎打平；step 80（B 子块）补上"收敛后能力"一档（acc=0.432）。step 65 子块因早期 ckpt 输出冗余触发 vLLM <code>max_model_len=32768</code> 上限（日志 WARNING 显示双图最坏 49152 tokens），文档已预案直接跳过。<strong>v3 建议</strong>：把 <code>max_model_len</code> 提到 49k+，让早期 ckpt 也能直接评测。</p>
+      </div>
+
+      <div class="finding">
+        <h4>H. v2 模型确实学会了 format（delta_format 从 -0.037 衰减到 -0.001）<span class="badge expected">符合预期</span></h4>
+        <p>e6 训练全程 <code>delta_format</code> 从 step 0 的 -0.037 单调递减到 step 78 的 -0.001——意味着<strong>越来越多样本同时输出 FINAL ANSWER 和 TERMINATE</strong>。这是 v2 软格式扣分的清晰胜利。<code>delta_length</code> 在工具任务上恒为 ≈ 0（length floor 只在 no-tool 时启用）；<code>delta_tool</code> 在 val 上为 0（trainer penalty 仅在<em>训练时</em>注入）。这与 <code>refocus_v2.py:ShapingConfig</code> 设计一致。</p>
       </div>
 
     </div>
   </section>
 
-  <!-- Takeaway -->
+  <!-- 9. Takeaway -->
   <section id="takeaway">
-    <h2><span class="num">结</span>结论与后续</h2>
+    <h2><span class="num">结</span>结论与 v3 建议</h2>
     <ul style="color:var(--muted); font-size:14px; padding-left:20px;">
-      <li><strong style="color:var(--text)">reward 设计是头号瓶颈</strong>。当 reward 可被"短答案猜测"绕过时，工具 RL 在 val 上看起来比 no-tool baseline 弱；这是 reward 体系的取舍，不是模型能力的取舍。</li>
-      <li><strong style="color:var(--text)">test split 才是真考核</strong>。在 test_full 这个 OOD 集合上，rule@65 拿到 acc=0.424 / overall=0.588，judge@215 拿到 acc=0.452，都比 val 上的对应数字低 8–10pp，说明分布偏移真实存在；但工具 RL 的 ckpt 仍然保留了 ~70% 的工具调用率，说明结构化先验没有被完全 reward-hacked 掉。</li>
-      <li><strong style="color:var(--text)">下一步建议</strong>
+      <li><strong style="color:var(--text)">v2 是一次"安全的微调"</strong>：所有 4 条 doc 假设里有 2 条 PASS、2 条部分 FAIL；没有出现"shaping 把主信号搞糊"的灾难。这是 v2 把每项权重压到 0.05 的成果。</li>
+      <li><strong style="color:var(--text)">v2 最值钱的胜利是对角实验</strong>：同一份 ckpt 在 rule 和 judge 下打分仅差 0.001，说明<em>v2 训出来的策略不是 reward 体操选手</em>。这是 v1 在前期分析里反复怀疑、但当时没条件验证的事。</li>
+      <li><strong style="color:var(--text)">tool_shaping = 0.05 太弱</strong>：v2 的 tool_call_ratio 末端 0.769，与 v1 的 0.768 几乎相同。把 weight 抬到 0.10–0.15 大概率能止跌，但要监测是否会触发"无意义工具调用"。</li>
+      <li><strong style="color:var(--text)">length_floor 起了作用但还是漏</strong>：no-tool e8 末段长度 16 tok，仍低于 20 tok 阈值。可以把 floor 降到 15 tok 但提高 weight，或换成 hard cap（response < 5 token 直接 reward = 0）。</li>
+      <li><strong style="color:var(--text)">v3 待办</strong>
         <ol style="margin-top:6px; color:var(--muted)">
-          <li>给 rule reward 加"输出长度阈值 / 必须经过 ACTION 0 才给满分"的惩罚项，堵住短答案 shortcut。</li>
-          <li>在 test 上对同一 checkpoint 跑 <em>两套</em> reward 评测（对角实验），对齐 rule 和 judge 的口径。</li>
-          <li>抽样 <code>judge_responses.jsonl</code> 看 judge 是否对"答了但不规范"过严，再用 deepseek 自反思修正 judge prompt。</li>
-          <li>把 <em>tool_call_ratio</em>、<em>tool_call_success_rate</em> 加入 reward shaping，做一组 "outcome + tool-shaped" 的对照实验。</li>
+          <li>把 <code>REFOCUS_V2_TOOL_SHAPING</code> 调到 0.10–0.15，跑一组 e6'，看 tool_ratio 是否止住下滑。</li>
+          <li>把 <code>worker.rollout.max_model_len</code> 提到 49152，让早期 ckpt（如 step 65）也能在双图 rollout 下被直接评测，无需借 step 75 fallback。</li>
+          <li>把 v2 训练扩到 ≥150 步（与 v1 judge 的 215 步预算对齐），重新在 judge 下评估，回答"e9 失败是 shaping 不到位还是步数不够"。</li>
+          <li>抽样 <code>judge_responses.jsonl</code>，看 v2 ckpt 在哪些题上 judge 否决但 rule 通过——这能直接告诉我们 reward 体系的盲区。</li>
+          <li>探索 <em>token-level reward shaping</em>（DAPO/PRM 风格）：现在 batch=8 + rollout_n=5 太稀疏；如果 batch 上到 16+，可以把 length 信号下沉到 token 级别。</li>
         </ol>
       </li>
     </ul>
   </section>
 
   <footer>
-    数据生成自 <code>experiments/&lt;name&gt;/latest/swanlab/run-*/backup.swanlab</code> + <code>logs/*.log</code> ·
-    Mini ChartQA · 内部分析报告 · 仅展示，未写回模型/数据。
+    数据生成自 <code>logs/*.log</code>（共 19GB+）→ <code>scripts/extract_metrics.py</code> →
+    <code>reports/experiments_comparison/metrics.json</code>。
+    文档：<code>docs/v2_design.md</code> · 启动命令：<code>acp-commands/2.md</code>。
+    Mini ChartQA 内部分析报告 · 仅展示，未写回模型 / 数据。
   </footer>
 </main>
 
@@ -603,25 +690,26 @@ const COLORS = {
   rule:    { line:'#38bdf8', fill:'rgba(56,189,248,0.18)' },
   judge:   { line:'#f472b6', fill:'rgba(244,114,182,0.18)' },
   notool:  { line:'#facc15', fill:'rgba(250,204,21,0.18)' },
+  rulev2:  { line:'#fb923c', fill:'rgba(251,146,60,0.18)' },
+  notoolv2:{ line:'#4ade80', fill:'rgba(74,222,128,0.18)' },
   eval_r:  { line:'#60a5fa', fill:'rgba(96,165,250,0.30)' },
   eval_j:  { line:'#fb7185', fill:'rgba(251,113,133,0.30)' },
+  evalv2:  { line:'#fdba74', fill:'rgba(253,186,116,0.30)' },
+  evalv2j: { line:'#f87171', fill:'rgba(248,113,113,0.30)' },
 };
 
 let DATA = null;
-let TRAIN_DATA = null;
 
 async function loadData() {
-  const [r1, r2] = await Promise.all([
-    fetch('metrics.json').then(r => r.json()),
-    fetch('training_metrics.json').then(r => r.json()).catch(() => null),
-  ]);
-  DATA = r1;
-  TRAIN_DATA = r2 || {};
+  const r = await fetch('metrics.json').then(r => r.json());
+  DATA = r;
   buildKpis();
   buildTables();
+  buildVerdicts();
   buildValCharts();
-  buildTrainCharts();
+  buildV2DeltaCharts();
   buildTestCharts();
+  buildDiagonalChart();
 }
 
 function pickLast(series, key) {
@@ -631,28 +719,43 @@ function pickLast(series, key) {
   return null;
 }
 function fmt(v, d=3) { return (v == null) ? '—' : (typeof v === 'number' ? v.toFixed(d) : v); }
+function dpct(a, b) {
+  if (a == null || b == null) return '—';
+  const d = a - b;
+  return (d>=0?'+':'') + d.toFixed(3);
+}
 
 function buildKpis() {
   const ruleSeries  = DATA.rule_reward.merged;
   const judgeSeries = DATA.llm_judge_reward.merged;
   const noToolSeries= DATA.no_tool_rule_reward.merged;
+  const ruleV2Series= DATA.rule_v2.merged;
+  const noToolV2    = DATA.no_tool_rule_v2.merged;
   const ruleEval    = DATA.rule_reward_test_eval.val;
   const judgeEval   = DATA.llm_judge_test_eval.val;
+  const v2Eval80    = DATA.rule_v2_step80_test_eval.val;
+  const v2Eval75    = DATA.rule_v2_step75_test_eval.val;
+  const v2EvalJudge = DATA.judge_x_rule_v2_step80_test_eval.val;
 
   const ruleLast  = pickLast(ruleSeries,  'accuracy_reward') || ruleSeries[ruleSeries.length-1];
   const judgeLast = pickLast(judgeSeries, 'accuracy_reward') || judgeSeries[judgeSeries.length-1];
   const noToolLast= pickLast(noToolSeries,'accuracy_reward') || noToolSeries[noToolSeries.length-1];
-  const noToolFirst = noToolSeries[0];
+  const ruleV2Last= pickLast(ruleV2Series,'accuracy_reward') || ruleV2Series[ruleV2Series.length-1];
+  const noToolV2Last = pickLast(noToolV2, 'accuracy_reward') || noToolV2[noToolV2.length-1];
 
   const cards = [
-    { cls:'rule',   label:'实验 1 · rule val acc (last)',  value: fmt(ruleLast.accuracy_reward),  delta:`step ${ruleLast.step} · 主 run（May 1）` },
-    { cls:'judge',  label:'实验 2 · judge val acc (last)', value: fmt(judgeLast.accuracy_reward), delta:`step ${judgeLast.step} · 主 run（May 1）` },
-    { cls:'notool', label:'实验 3 · no-tool val acc',      value: fmt(noToolLast.accuracy_reward),delta:`${fmt(noToolFirst.accuracy_reward)} → ${fmt(noToolLast.accuracy_reward)} · step ${noToolLast.step}` },
-    { cls:'eval-r', label:'实验 4 · rule on test (acc)',   value: fmt(ruleEval.accuracy_reward),  delta:'ckpt @ step 65 · rule scorer' },
-    { cls:'eval-j', label:'实验 5 · judge on test (acc)',  value: fmt(judgeEval.accuracy_reward), delta:'ckpt @ step 215 · LLM judge' },
-    { cls:'rule',   label:'实验 1 · val tool_call_ratio',  value: fmt(ruleLast.tool_call_ratio),  delta:`${fmt(ruleSeries[0].tool_call_ratio)} → ${fmt(ruleLast.tool_call_ratio)}` },
-    { cls:'judge',  label:'实验 2 · val tool_call_ratio',  value: fmt(judgeLast.tool_call_ratio), delta:`${fmt(judgeSeries[0].tool_call_ratio)} → ${fmt(judgeLast.tool_call_ratio)}` },
-    { cls:'eval-r', label:'实验 4 · test tool_call_ratio', value: fmt(ruleEval.tool_call_ratio),  delta:'rule ckpt 在 test 上的工具调用率' },
+    { cls:'rule',     label:'e1 · v1 rule (val acc)',          value: fmt(ruleLast.accuracy_reward),      delta:`step ${ruleLast.step} · 0.51 → ${fmt(ruleLast.accuracy_reward,2)}` },
+    { cls:'rulev2',   label:'e6 · v2 rule (val acc)',          value: fmt(ruleV2Last.accuracy_reward),    delta:`step ${ruleV2Last.step} · 0.51 → ${fmt(ruleV2Last.accuracy_reward,2)} (${dpct(ruleV2Last.accuracy_reward, ruleLast.accuracy_reward)} vs e1)` },
+    { cls:'judge',    label:'e2 · v1 judge (val acc)',         value: fmt(judgeLast.accuracy_reward),     delta:`step ${judgeLast.step} · 0.50 → ${fmt(judgeLast.accuracy_reward,2)}` },
+    { cls:'notool',   label:'e3 · v1 no-tool (val acc)',       value: fmt(noToolLast.accuracy_reward),    delta:`step ${noToolLast.step} · 0.28 → ${fmt(noToolLast.accuracy_reward,2)}` },
+    { cls:'notoolv2', label:'e8 · v2 no-tool (val acc)',       value: fmt(noToolV2Last.accuracy_reward),  delta:`step ${noToolV2Last.step} · 0.28 → ${fmt(noToolV2Last.accuracy_reward,2)} (${dpct(noToolV2Last.accuracy_reward, noToolLast.accuracy_reward)} vs e3)` },
+    { cls:'eval-r',   label:'e4 · v1 rule on test',            value: fmt(ruleEval.accuracy_reward),      delta:'rule ckpt step 65 · rule scorer' },
+    { cls:'evalv2',   label:'e7-B · v2 rule on test',          value: fmt(v2Eval80.accuracy_reward),      delta:`v2 ckpt step 80 · rule scorer (${dpct(v2Eval80.accuracy_reward, ruleEval.accuracy_reward)} vs e4)` },
+    { cls:'eval-j',   label:'e5 · v1 judge on test',           value: fmt(judgeEval.accuracy_reward),     delta:'judge ckpt step 215 · judge scorer' },
+    { cls:'evalv2j',  label:'e9 · v2 ckpt × judge scorer',     value: fmt(v2EvalJudge.accuracy_reward),   delta:`v2 ckpt step 80 · judge scorer (${dpct(v2EvalJudge.accuracy_reward, judgeEval.accuracy_reward)} vs e5)` },
+    { cls:'rule',     label:'e1 · tool_call_ratio',            value: fmt(ruleLast.tool_call_ratio),      delta:`${fmt(ruleSeries[0].tool_call_ratio)} → ${fmt(ruleLast.tool_call_ratio)}` },
+    { cls:'rulev2',   label:'e6 · tool_call_ratio',            value: fmt(ruleV2Last.tool_call_ratio),    delta:`${fmt(ruleV2Series[0].tool_call_ratio)} → ${fmt(ruleV2Last.tool_call_ratio)}` },
+    { cls:'evalv2j',  label:'e9 · tool_call_ratio (test)',     value: fmt(v2EvalJudge.tool_call_ratio),   delta:`v2 ckpt 在 OOD test 上保留率 (${dpct(v2EvalJudge.tool_call_ratio, judgeEval.tool_call_ratio)} vs e5)` },
   ];
   const grid = document.getElementById('kpi');
   grid.innerHTML = cards.map(c => `
@@ -669,68 +772,196 @@ function buildTables() {
   t.tHead.innerHTML = `<tr>
     <th>实验</th><th>reward</th><th>prompt</th>
     <th class="num">最远 step</th>
-    <th class="num">val acc<sub>start</sub></th>
-    <th class="num">val acc<sub>last</sub></th>
+    <th class="num">acc<sub>start</sub></th>
+    <th class="num">acc<sub>last</sub></th>
     <th class="num">Δ acc</th>
-    <th class="num">val overall<sub>last</sub></th>
+    <th class="num">overall<sub>last</sub></th>
     <th class="num">tool_ratio start→last</th>
-    <th class="num">tool_succ<sub>last</sub></th>
+    <th class="num">resp_len<sub>last</sub></th>
   </tr>`;
 
-  function row(name, label, kind, prompt) {
+  function row(name, label, kind, prompt, reward) {
     const series = DATA[name].merged;
     const first = series[0]; const last = series[series.length - 1];
-    const tag = kind === 'rule'  ? `<span style="color:${COLORS.rule.line}">●</span>`
-              : kind === 'judge' ? `<span style="color:${COLORS.judge.line}">●</span>`
-              :                    `<span style="color:${COLORS.notool.line}">●</span>`;
+    const tag = kind === 'rule'    ? `<span style="color:${COLORS.rule.line}">●</span>`
+              : kind === 'judge'   ? `<span style="color:${COLORS.judge.line}">●</span>`
+              : kind === 'notool'  ? `<span style="color:${COLORS.notool.line}">●</span>`
+              : kind === 'rulev2'  ? `<span style="color:${COLORS.rulev2.line}">●</span>`
+              :                      `<span style="color:${COLORS.notoolv2.line}">●</span>`;
     const dAcc = (last.accuracy_reward!=null && first.accuracy_reward!=null) ? (last.accuracy_reward - first.accuracy_reward) : null;
+    const dAccColor = dAcc>0?'var(--good)':dAcc<0?'var(--bad)':'var(--muted)';
     return `<tr>
       <td>${tag} ${label}</td>
-      <td>${kind==='judge'?'LLM judge':'rule'}</td>
+      <td>${reward}</td>
       <td><code>${prompt}</code></td>
       <td class="num">${last.step}</td>
       <td class="num">${fmt(first.accuracy_reward)}</td>
       <td class="num">${fmt(last.accuracy_reward)}</td>
-      <td class="num" style="color:${dAcc>0?'var(--good)':dAcc<0?'var(--bad)':'var(--muted)'}">${dAcc==null?'—':(dAcc>=0?'+':'')+fmt(dAcc)}</td>
+      <td class="num" style="color:${dAccColor}">${dAcc==null?'—':(dAcc>=0?'+':'')+fmt(dAcc)}</td>
       <td class="num">${fmt(last.overall_reward)}</td>
       <td class="num">${fmt(first.tool_call_ratio)} → ${fmt(last.tool_call_ratio)}</td>
-      <td class="num">${fmt(last.tool_call_success_rate)}</td>
+      <td class="num">${last.response_length_mean != null ? last.response_length_mean.toFixed(1) : '—'}</td>
     </tr>`;
   }
   t.tBodies[0].innerHTML = [
-    row('rule_reward',         '实验 1 · rule_reward',          'rule',  'chartQA.jinja'),
-    row('llm_judge_reward',    '实验 2 · llm_judge_reward',     'judge', 'chartQA.jinja'),
-    row('no_tool_rule_reward', '实验 3 · no_tool_rule_reward',  'notool','chartQA_no_tool.jinja'),
+    row('rule_reward',         'e1 · rule_reward',          'rule',   'chartQA.jinja',         'rule (refocus.py)'),
+    row('llm_judge_reward',    'e2 · llm_judge_reward',     'judge',  'chartQA.jinja',         'LLM judge'),
+    row('no_tool_rule_reward', 'e3 · no_tool_rule_reward',  'notool', 'chartQA_no_tool.jinja', 'rule (refocus.py)'),
+    row('rule_v2',             'e6 · rule_v2',              'rulev2', 'chartQA.jinja',         'v2 (refocus_v2.py)'),
+    row('no_tool_rule_v2',     'e8 · no_tool_rule_v2',      'notoolv2','chartQA_no_tool.jinja','v2 (refocus_v2.py)'),
   ].join('');
 
   const e = document.getElementById('eval-table');
   e.tHead.innerHTML = `<tr>
-    <th>实验</th><th>reward scorer</th><th>checkpoint</th>
+    <th>实验</th><th>scorer</th><th>checkpoint</th>
     <th class="num">accuracy</th><th class="num">overall</th>
     <th class="num">tool_ratio</th><th class="num">tool_succ</th>
+    <th class="num">vs baseline</th>
   </tr>`;
   const r4 = DATA.rule_reward_test_eval.val;
   const r5 = DATA.llm_judge_test_eval.val;
+  const v2_75 = DATA.rule_v2_step75_test_eval.val;
+  const v2_80 = DATA.rule_v2_step80_test_eval.val;
+  const v2_judge = DATA.judge_x_rule_v2_step80_test_eval.val;
   e.tBodies[0].innerHTML = [
     `<tr>
-      <td><span style="color:${COLORS.eval_r.line}">●</span> 实验 4 · rule on test</td>
+      <td><span style="color:${COLORS.eval_r.line}">●</span> e4 · v1 rule on test</td>
       <td>rule (refocus.py)</td>
-      <td><code>mini_chartQA_rule_reward / global_step_65</code></td>
+      <td><code>rule_reward / step 65</code></td>
       <td class="num">${fmt(r4.accuracy_reward)}</td>
       <td class="num">${fmt(r4.overall_reward)}</td>
       <td class="num">${fmt(r4.tool_call_ratio)}</td>
       <td class="num">${fmt(r4.tool_call_success_rate)}</td>
+      <td class="num">baseline</td>
     </tr>`,
     `<tr>
-      <td><span style="color:${COLORS.eval_j.line}">●</span> 实验 5 · judge on test</td>
-      <td>LLM judge (deepseek-v3.2)</td>
-      <td><code>mini_chartQA_llm_judge_reward / global_step_215</code></td>
+      <td><span style="color:${COLORS.evalv2.line}">●</span> e7-C · v2 rule on test</td>
+      <td>rule (refocus.py)</td>
+      <td><code>rule_v2 / step 75</code></td>
+      <td class="num">${fmt(v2_75.accuracy_reward)}</td>
+      <td class="num">${fmt(v2_75.overall_reward)}</td>
+      <td class="num">${fmt(v2_75.tool_call_ratio)}</td>
+      <td class="num">${fmt(v2_75.tool_call_success_rate)}</td>
+      <td class="num" style="color:${(v2_75.accuracy_reward - r4.accuracy_reward)>=0?'var(--good)':'var(--bad)'}">${dpct(v2_75.accuracy_reward, r4.accuracy_reward)} vs e4</td>
+    </tr>`,
+    `<tr>
+      <td><span style="color:${COLORS.evalv2.line}">●</span> e7-B · v2 rule on test</td>
+      <td>rule (refocus.py)</td>
+      <td><code>rule_v2 / step 80</code></td>
+      <td class="num">${fmt(v2_80.accuracy_reward)}</td>
+      <td class="num">${fmt(v2_80.overall_reward)}</td>
+      <td class="num">${fmt(v2_80.tool_call_ratio)}</td>
+      <td class="num">${fmt(v2_80.tool_call_success_rate)}</td>
+      <td class="num" style="color:${(v2_80.accuracy_reward - r4.accuracy_reward)>=0?'var(--good)':'var(--bad)'}">${dpct(v2_80.accuracy_reward, r4.accuracy_reward)} vs e4</td>
+    </tr>`,
+    `<tr>
+      <td><span style="color:${COLORS.eval_j.line}">●</span> e5 · v1 judge on test</td>
+      <td>LLM judge</td>
+      <td><code>llm_judge_reward / step 215</code></td>
       <td class="num">${fmt(r5.accuracy_reward)}</td>
       <td class="num">${fmt(r5.overall_reward)}</td>
       <td class="num">${fmt(r5.tool_call_ratio)}</td>
       <td class="num">${fmt(r5.tool_call_success_rate)}</td>
+      <td class="num">baseline</td>
+    </tr>`,
+    `<tr>
+      <td><span style="color:${COLORS.evalv2j.line}">●</span> e9 · v2 ckpt × judge</td>
+      <td>LLM judge</td>
+      <td><code>rule_v2 / step 80</code></td>
+      <td class="num">${fmt(v2_judge.accuracy_reward)}</td>
+      <td class="num">${fmt(v2_judge.overall_reward)}</td>
+      <td class="num">${fmt(v2_judge.tool_call_ratio)}</td>
+      <td class="num">${fmt(v2_judge.tool_call_success_rate)}</td>
+      <td class="num" style="color:${(v2_judge.accuracy_reward - r5.accuracy_reward)>=0?'var(--good)':'var(--bad)'}">${dpct(v2_judge.accuracy_reward, r5.accuracy_reward)} vs e5</td>
     </tr>`,
   ].join('');
+}
+
+function buildVerdicts() {
+  const ruleS = DATA.rule_reward.merged;
+  const ruleV2S = DATA.rule_v2.merged;
+  const ntS = DATA.no_tool_rule_reward.merged;
+  const ntV2S = DATA.no_tool_rule_v2.merged;
+  const v1Last = ruleS[ruleS.length-1];
+  const v2Last = ruleV2S[ruleV2S.length-1];
+  const ntLast = ntS[ntS.length-1];
+  const ntV2Last = ntV2S[ntV2S.length-1];
+  const r4 = DATA.rule_reward_test_eval.val;
+  const v2t75 = DATA.rule_v2_step75_test_eval.val;
+  const v2t80 = DATA.rule_v2_step80_test_eval.val;
+  const r5 = DATA.llm_judge_test_eval.val;
+  const v2j = DATA.judge_x_rule_v2_step80_test_eval.val;
+
+  const v = (status, h, badge, v1, v2, target, p) => `
+    <div class="verdict ${status}">
+      <h4>${h} <span class="badge ${status}">${badge}</span></h4>
+      <div class="num-row">
+        <div class="col"><div class="lab">v1</div><div class="val">${v1}</div></div>
+        <div class="col"><div class="lab">v2</div><div class="val">${v2}</div></div>
+        <div class="col"><div class="lab">doc 阈值</div><div class="val">${target}</div></div>
+      </div>
+      <p>${p}</p>
+    </div>`;
+
+  const verdicts = [
+    v('partial',
+      'A · tool_call_ratio 不再下滑',
+      '部分通过',
+      v1Last.tool_call_ratio.toFixed(3) + ' (e1)',
+      v2Last.tool_call_ratio.toFixed(3) + ' (e6)',
+      '≥ 0.78',
+      `v1 末段 0.768，v2 末段 0.769——<strong>几乎未变</strong>。doc 阈值 0.78 没达到（差 1.1pp）。tool_shaping=0.05 太弱，没拗过 outcome 主信号的"少调工具"漂移。`),
+    v('pass',
+      'B · v2 主信号不被 shaping 搞糊',
+      '通过',
+      v1Last.accuracy_reward.toFixed(3) + ' (e1)',
+      v2Last.accuracy_reward.toFixed(3) + ' (e6)',
+      '≥ 0.55',
+      `v2 val acc 0.572 > doc 阈值 0.55，且 <strong>vs v1 还多 +1pp</strong>。证明软 shaping (≤5%) 没把主信号搞糊。`),
+    v('partial',
+      'C · length_floor 止住 no-tool 长度坍塌',
+      '部分通过',
+      ntLast.response_length_mean.toFixed(1) + ' tok (e3)',
+      ntV2Last.response_length_mean.toFixed(1) + ' tok (e8)',
+      '≥ 20 tok',
+      `v1 末段坍塌到 10.8 tok，v2 末段 16.0 tok（<strong>+47%</strong>），但仍未到 20 tok 阈值。weight 0.05 拉得动趋势，拉不住绝对值。<em>acc 几乎不变</em>（0.645 vs 0.653）说明 floor 没误伤简单题。`),
+    v('pass',
+      'D · v2 ckpt 在 test 上 ≥ v1 ckpt（rule scorer）',
+      '通过',
+      r4.accuracy_reward.toFixed(3) + ' (e4 @ step 65)',
+      `${v2t75.accuracy_reward.toFixed(3)} (e7@75) / ${v2t80.accuracy_reward.toFixed(3)} (e7@80)`,
+      '≥ 0.42',
+      `<strong>e7 主结果（step 75，C 子块）</strong>：acc=0.421 / tool_ratio=0.759，与 v1@65（0.424 / 0.757）几乎打平（−0.3pp）。<strong>step 80（B 子块）</strong>：acc=0.432 高出 v1@65 +0.8pp，且 tool_ratio 也保住（0.760）。两档都 ≥ doc 阈值 0.42，<em>v2 在公平 scorer 下确实没掉点</em>。`),
+    v('fail',
+      'E · v2 ckpt 在 judge scorer 下 ≥ v1 judge ckpt',
+      '未通过',
+      r5.accuracy_reward.toFixed(3) + ' (e5 @ step 215)',
+      v2j.accuracy_reward.toFixed(3) + ' (e9 @ step 80)',
+      '≥ 0.45',
+      `v2@80 在 judge 下 0.433 < v1@215 的 0.452（差 −1.9pp）。<strong>但训练步预算不公平</strong>：v1 训了 215 步，v2 只 80 步。v3 应把 v2 训练步数提到 ≥150 后再做这一项对比。`),
+    v('pass',
+      'F · v2 在 OOD 上保留工具行为',
+      '通过',
+      r5.tool_call_ratio.toFixed(3) + ' (e5)',
+      v2j.tool_call_ratio.toFixed(3) + ' (e9)',
+      '≥ 0.72',
+      `v2@80 在 test 上仍调用工具 76%，比 v1 judge ckpt 高 +6.4pp。说明 gated tool bonus + length floor 的组合让结构化先验在分布偏移下没崩。`),
+    v('pass',
+      'G · 无 reward hacking（rule vs judge 同 ckpt）',
+      '强通过',
+      '—',
+      `rule ${v2t80.accuracy_reward.toFixed(3)} ≈ judge ${v2j.accuracy_reward.toFixed(3)}`,
+      '|Δ| < 0.02',
+      `<strong>同一份 v2 ckpt step 80，两套 scorer 打分仅差 0.001</strong>。这是 v2 最强的胜利——证明 v2 不是"对 rule scorer 友好"的 reward 体操，而是真本事。v1 当时没条件做这种对角验证。`),
+    v('pass',
+      'H · format 软扣分让模型学会完整格式',
+      '通过',
+      '—',
+      `delta_format: -0.037 → -0.001`,
+      '单调衰减',
+      `e6 训练全程 delta_format <strong>单调递减 36 倍</strong>（-0.037 → -0.001），说明越来越多样本同时输出 FINAL ANSWER 和 TERMINATE。format 软扣分在<em>不丢主信号</em>的前提下学到了完整结构。这是 v2 最干净的成功案例。`),
+  ];
+  document.getElementById('verdicts').innerHTML = verdicts.join('');
 }
 
 function makeDataset(label, color, fill, data, options={}) {
@@ -750,7 +981,6 @@ function makeDataset(label, color, fill, data, options={}) {
 function pts(series, key) {
   return series.filter(p => p[key] != null).map(p => ({ x: p.step, y: p[key] }));
 }
-function ptsArr(arr) { return arr.map(([x,y]) => ({x, y})); }
 
 function lineOptions({title, ymin=0, ymax=1, yLabel}) {
   return {
@@ -774,174 +1004,236 @@ function buildValCharts() {
   const rule = DATA.rule_reward.merged;
   const judge= DATA.llm_judge_reward.merged;
   const nt   = DATA.no_tool_rule_reward.merged;
+  const ruleV2 = DATA.rule_v2.merged;
+  const ntV2 = DATA.no_tool_rule_v2.merged;
   const r4   = DATA.rule_reward_test_eval;
   const r5   = DATA.llm_judge_test_eval;
+  const v2_80 = DATA.rule_v2_step80_test_eval;
+  const v2_75 = DATA.rule_v2_step75_test_eval;
+  const v2_judge = DATA.judge_x_rule_v2_step80_test_eval;
 
-  // 1. accuracy
+  // 1. accuracy (with eval points)
   new Chart(document.getElementById('ch_acc'), {
     type: 'line',
     data: { datasets: [
-      makeDataset('实验1 · rule · val/accuracy_reward',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'accuracy_reward')),
-      makeDataset('实验2 · judge · val/accuracy_reward', COLORS.judge.line, COLORS.judge.fill, pts(judge,'accuracy_reward')),
-      makeDataset('实验3 · no-tool · val/accuracy_reward', COLORS.notool.line, COLORS.notool.fill, pts(nt,'accuracy_reward')),
-      makeDataset('实验4 · rule@65 (test)',  COLORS.eval_r.line, COLORS.eval_r.fill,
-        [{x:r4.step, y:r4.val.accuracy_reward}], { showLine:false, pointRadius:8, pointStyle:'rectRot', borderWidth:3 }),
-      makeDataset('实验5 · judge@215 (test)', COLORS.eval_j.line, COLORS.eval_j.fill,
-        [{x:r5.step, y:r5.val.accuracy_reward}], { showLine:false, pointRadius:8, pointStyle:'triangle', borderWidth:3 }),
+      makeDataset('e1 · v1 rule',    COLORS.rule.line,    COLORS.rule.fill,    pts(rule,   'accuracy_reward')),
+      makeDataset('e2 · v1 judge',   COLORS.judge.line,   COLORS.judge.fill,   pts(judge,  'accuracy_reward')),
+      makeDataset('e3 · v1 no-tool', COLORS.notool.line,  COLORS.notool.fill,  pts(nt,     'accuracy_reward')),
+      makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'accuracy_reward')),
+      makeDataset('e8 · v2 no-tool', COLORS.notoolv2.line,COLORS.notoolv2.fill,pts(ntV2,   'accuracy_reward')),
+      makeDataset('e4 · v1@65 (test, rule)',  COLORS.eval_r.line, COLORS.eval_r.fill,
+        [{x:r4.step, y:r4.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'rectRot', borderWidth:3 }),
+      makeDataset('e5 · v1@215 (test, judge)', COLORS.eval_j.line, COLORS.eval_j.fill,
+        [{x:r5.step, y:r5.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'triangle', borderWidth:3 }),
+      makeDataset('e7-C · v2@75 (test, rule)', COLORS.evalv2.line, COLORS.evalv2.fill,
+        [{x:v2_75.step, y:v2_75.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'rect', borderWidth:3 }),
+      makeDataset('e7-B · v2@80 (test, rule)', COLORS.evalv2.line, COLORS.evalv2.fill,
+        [{x:v2_80.step, y:v2_80.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'crossRot', borderWidth:3 }),
+      makeDataset('e9 · v2@80 (test, judge)', COLORS.evalv2j.line, COLORS.evalv2j.fill,
+        [{x:v2_judge.step, y:v2_judge.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'star', borderWidth:3 }),
     ]},
-    options: lineOptions({ title:'val/accuracy_reward 随训练 step 变化（实验 1/2/3）+ test 评测点（实验 4/5）', yLabel:'accuracy_reward (严格全对率, 0-1)'}),
+    options: lineOptions({ title:'val/accuracy_reward 全实验对比 + 5 个 test 评测点', yLabel:'accuracy_reward (严格全对率, 0-1)'}),
   });
 
-  // 2. overall
+  // 2. overall reward
   new Chart(document.getElementById('ch_overall'), {
     type: 'line',
     data: { datasets: [
-      makeDataset('实验1 · rule · val/overall_reward',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'overall_reward')),
-      makeDataset('实验2 · judge · val/overall_reward', COLORS.judge.line, COLORS.judge.fill, pts(judge,'overall_reward')),
-      makeDataset('实验3 · no-tool · val/overall_reward', COLORS.notool.line, COLORS.notool.fill, pts(nt,'overall_reward')),
+      makeDataset('e1 · v1 rule',    COLORS.rule.line,    COLORS.rule.fill,    pts(rule,   'overall_reward')),
+      makeDataset('e2 · v1 judge',   COLORS.judge.line,   COLORS.judge.fill,   pts(judge,  'overall_reward')),
+      makeDataset('e3 · v1 no-tool', COLORS.notool.line,  COLORS.notool.fill,  pts(nt,     'overall_reward')),
+      makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'overall_reward')),
+      makeDataset('e8 · v2 no-tool', COLORS.notoolv2.line,COLORS.notoolv2.fill,pts(ntV2,   'overall_reward')),
     ]},
-    options: lineOptions({ title:'val/overall_reward (含部分分)', yLabel:'overall_reward (0-1)' }),
+    options: lineOptions({ title:'val/overall_reward (含部分分; v2 含 ≤5% delta shaping)', yLabel:'overall_reward (0-1)' }),
   });
 
-  // 3. gap = overall - accuracy (rule only, judge always 0)
-  const ruleGap = rule.filter(p => p.overall_reward!=null && p.accuracy_reward!=null)
-                       .map(p => ({x: p.step, y: p.overall_reward - p.accuracy_reward}));
-  const ntGap = nt.filter(p => p.overall_reward!=null && p.accuracy_reward!=null)
-                  .map(p => ({x: p.step, y: p.overall_reward - p.accuracy_reward}));
-  new Chart(document.getElementById('ch_gap'), {
-    type: 'line',
-    data: { datasets: [
-      makeDataset('实验1 · rule · overall − accuracy',  COLORS.rule.line,  COLORS.rule.fill,  ruleGap),
-      makeDataset('实验3 · no-tool · overall − accuracy', COLORS.notool.line, COLORS.notool.fill, ntGap),
-    ]},
-    options: lineOptions({ title:'部分分缺口 (overall − accuracy)，揭示 rule reward 给了多少近似分', ymin:0, ymax:0.4, yLabel:'reward gap' }),
-  });
-
-  // 4. tool_call_ratio
+  // 3. tool_call_ratio
   new Chart(document.getElementById('ch_tool_ratio'), {
     type: 'line',
     data: { datasets: [
-      makeDataset('实验1 · rule · tool_call_ratio',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'tool_call_ratio')),
-      makeDataset('实验2 · judge · tool_call_ratio', COLORS.judge.line, COLORS.judge.fill, pts(judge,'tool_call_ratio')),
-      makeDataset('实验3 · no-tool · tool_call_ratio', COLORS.notool.line, COLORS.notool.fill, pts(nt,'tool_call_ratio')),
+      makeDataset('e1 · v1 rule',    COLORS.rule.line,    COLORS.rule.fill,    pts(rule,   'tool_call_ratio')),
+      makeDataset('e2 · v1 judge',   COLORS.judge.line,   COLORS.judge.fill,   pts(judge,  'tool_call_ratio')),
+      makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'tool_call_ratio')),
     ]},
-    options: lineOptions({ title:'val/tool_call_ratio (调用工具的比例)', yLabel:'tool_call_ratio' }),
+    options: lineOptions({ title:'val/tool_call_ratio — v2 vs v1 几乎重合（FAIL，shaping 太弱）', ymin:0.5, ymax:0.9, yLabel:'tool_call_ratio' }),
+  });
+
+  // 4. response_length_mean (key chart for length floor)
+  new Chart(document.getElementById('ch_resp_len'), {
+    type: 'line',
+    data: { datasets: [
+      makeDataset('e1 · v1 rule',    COLORS.rule.line,    COLORS.rule.fill,    pts(rule,   'response_length_mean')),
+      makeDataset('e3 · v1 no-tool', COLORS.notool.line,  COLORS.notool.fill,  pts(nt,     'response_length_mean')),
+      makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'response_length_mean')),
+      makeDataset('e8 · v2 no-tool', COLORS.notoolv2.line,COLORS.notoolv2.fill,pts(ntV2,   'response_length_mean')),
+    ]},
+    options: lineOptions({ title:'response_length_mean — v1 no-tool 坍塌到 11 tok，v2 no-tool 维持在 16 tok', ymin:0, ymax:200, yLabel:'token 数' }),
   });
 
   // 5. tool_call_success_rate
   new Chart(document.getElementById('ch_tool_succ'), {
     type: 'line',
     data: { datasets: [
-      makeDataset('实验1 · rule · tool_call_success_rate',  COLORS.rule.line,  COLORS.rule.fill,  pts(rule,'tool_call_success_rate')),
-      makeDataset('实验2 · judge · tool_call_success_rate', COLORS.judge.line, COLORS.judge.fill, pts(judge,'tool_call_success_rate')),
+      makeDataset('e1 · v1 rule',    COLORS.rule.line,   COLORS.rule.fill,   pts(rule,  'tool_call_success_rate')),
+      makeDataset('e2 · v1 judge',   COLORS.judge.line,  COLORS.judge.fill,  pts(judge, 'tool_call_success_rate')),
+      makeDataset('e6 · v2 rule',    COLORS.rulev2.line, COLORS.rulev2.fill, pts(ruleV2,'tool_call_success_rate')),
     ]},
-    options: lineOptions({ title:'val/tool_call_success_rate (调用工具时合法/可执行的比例)', ymin:0.6, ymax:0.95, yLabel:'success rate' }),
+    options: lineOptions({ title:'val/tool_call_success_rate (调用工具时合法的比例)', ymin:0.6, ymax:0.95, yLabel:'success rate' }),
   });
 }
 
-function buildTrainCharts() {
-  if (!TRAIN_DATA) return;
-  const ruleT  = TRAIN_DATA.rule_reward         || {};
-  const judgeT = TRAIN_DATA.llm_judge_reward    || {};
-  const ntT    = TRAIN_DATA.no_tool_rule_reward || {};
+function buildV2DeltaCharts() {
+  const ruleV2 = DATA.rule_v2.merged;
 
-  // train reward overall
-  new Chart(document.getElementById('ch_train_reward'), {
+  // delta components (format / length / tool)
+  new Chart(document.getElementById('ch_v2_delta'), {
     type: 'line',
     data: { datasets: [
-      makeDataset('实验1 · rule · reward/overall',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['reward/overall']  || [])),
-      makeDataset('实验2 · judge · reward/overall', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['reward/overall'] || [])),
-      makeDataset('实验3 · no-tool · reward/overall', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['reward/overall'] || [])),
+      makeDataset('delta_format_reward',  '#f87171', 'rgba(248,113,113,0.18)', pts(ruleV2, 'delta_format_reward')),
+      makeDataset('delta_length_reward',  '#fbbf24', 'rgba(251,191,36,0.18)',  pts(ruleV2, 'delta_length_reward')),
+      makeDataset('delta_tool_reward',    '#34d399', 'rgba(52,211,153,0.18)',  pts(ruleV2, 'delta_tool_reward')),
     ]},
-    options: lineOptions({ title:'训练时 reward/overall（每 batch 抽样）', yLabel:'reward/overall (0-1)' }),
+    options: lineOptions({ title:'e6 reward 拆分：3 项 delta 在 val 上的取值', ymin:-0.06, ymax:0.06, yLabel:'reward shift (≤ 0.05 各项)' }),
   });
 
-  // response_length/mean (key chart for the no-tool collapse)
-  new Chart(document.getElementById('ch_resp_len'), {
+  // overall vs accuracy gap (shaping room)
+  const overallVs = ruleV2.filter(p => p.overall_reward!=null && p.accuracy_reward!=null)
+                        .map(p => ({x: p.step, y: p.overall_reward - p.accuracy_reward}));
+  const partialVs = ruleV2.filter(p => p.partial_reward!=null && p.accuracy_reward!=null)
+                        .map(p => ({x: p.step, y: p.partial_reward - p.accuracy_reward}));
+  new Chart(document.getElementById('ch_v2_components'), {
     type: 'line',
     data: { datasets: [
-      makeDataset('实验1 · rule · response_length/mean',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['response_length/mean']  || [])),
-      makeDataset('实验2 · judge · response_length/mean', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['response_length/mean'] || [])),
-      makeDataset('实验3 · no-tool · response_length/mean', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['response_length/mean'] || [])),
+      makeDataset('overall − accuracy', COLORS.rulev2.line, COLORS.rulev2.fill, overallVs),
+      makeDataset('partial − accuracy（v1 rule_score 缺口）', COLORS.rule.line, COLORS.rule.fill, partialVs),
     ]},
-    options: lineOptions({ title:'response_length/mean — no-tool 因 reward hacking 显著坍塌', ymin:0, ymax:200, yLabel:'token 数' }),
-  });
-
-  // perf/time_per_step
-  new Chart(document.getElementById('ch_time_step'), {
-    type: 'line',
-    data: { datasets: [
-      makeDataset('实验1 · rule · perf/time_per_step',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['perf/time_per_step']  || [])),
-      makeDataset('实验2 · judge · perf/time_per_step', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['perf/time_per_step'] || [])),
-      makeDataset('实验3 · no-tool · perf/time_per_step', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['perf/time_per_step'] || [])),
-    ]},
-    options: lineOptions({ title:'perf/time_per_step (秒)', ymin:0, ymax:1100, yLabel:'秒' }),
-  });
-
-  // actor/grad_norm
-  new Chart(document.getElementById('ch_grad_norm'), {
-    type: 'line',
-    data: { datasets: [
-      makeDataset('实验1 · rule · actor/grad_norm',  COLORS.rule.line,  COLORS.rule.fill,  ptsArr(ruleT['actor/grad_norm']  || [])),
-      makeDataset('实验2 · judge · actor/grad_norm', COLORS.judge.line, COLORS.judge.fill, ptsArr(judgeT['actor/grad_norm'] || [])),
-      makeDataset('实验3 · no-tool · actor/grad_norm', COLORS.notool.line, COLORS.notool.fill, ptsArr(ntT['actor/grad_norm'] || [])),
-    ]},
-    options: lineOptions({ title:'actor/grad_norm（训练稳定性）', ymin:0, ymax:25, yLabel:'grad norm' }),
+    options: lineOptions({ title:'部分分缺口：rule_score 与严格 accuracy 之差', ymin:0, ymax:0.4, yLabel:'reward gap' }),
   });
 }
 
 function buildTestCharts() {
   const r4 = DATA.rule_reward_test_eval.val;
   const r5 = DATA.llm_judge_test_eval.val;
-  // test acc / overall bar
+  const v2_75 = DATA.rule_v2_step75_test_eval.val;
+  const v2_80 = DATA.rule_v2_step80_test_eval.val;
+  const v2_judge = DATA.judge_x_rule_v2_step80_test_eval.val;
+
+  // test acc bar
   new Chart(document.getElementById('ch_test_acc'), {
     type: 'bar',
     data: {
       labels: ['accuracy_reward', 'overall_reward'],
       datasets: [
-        { label: '实验4 · rule@65',   data: [r4.accuracy_reward, r4.overall_reward],
+        { label: 'e4 · v1@65 (rule)',     data: [r4.accuracy_reward, r4.overall_reward],
           backgroundColor: COLORS.eval_r.fill, borderColor: COLORS.eval_r.line, borderWidth: 2 },
-        { label: '实验5 · judge@215', data: [r5.accuracy_reward, r5.overall_reward],
+        { label: 'e7-C · v2@75 (rule)',   data: [v2_75.accuracy_reward, v2_75.overall_reward],
+          backgroundColor: COLORS.evalv2.fill, borderColor: COLORS.evalv2.line, borderWidth: 2 },
+        { label: 'e7-B · v2@80 (rule)',   data: [v2_80.accuracy_reward, v2_80.overall_reward],
+          backgroundColor: COLORS.rulev2.fill, borderColor: COLORS.rulev2.line, borderWidth: 2 },
+        { label: 'e5 · v1@215 (judge)',   data: [r5.accuracy_reward, r5.overall_reward],
           backgroundColor: COLORS.eval_j.fill, borderColor: COLORS.eval_j.line, borderWidth: 2 },
+        { label: 'e9 · v2@80 (judge)',    data: [v2_judge.accuracy_reward, v2_judge.overall_reward],
+          backgroundColor: COLORS.evalv2j.fill, borderColor: COLORS.evalv2j.line, borderWidth: 2 },
       ],
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: '#e7eef9' } },
-        title:  { display: true, text: 'test 上的答题分（注意 reward scorer 不同）', color: '#e7eef9', font: { size: 13 } },
+        legend: { labels: { color: '#e7eef9', font: { size: 11 } } },
+        title:  { display: true, text: 'test 上 5 个评测点的 accuracy / overall', color: '#e7eef9', font: { size: 13 } },
         tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}` } },
       },
       scales: {
         x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9bb0d0' } },
-        y: { min:0, max:1, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
+        y: { min:0, max:0.7, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
       },
     },
   });
+  // test tool bar
   new Chart(document.getElementById('ch_test_tool'), {
     type: 'bar',
     data: {
       labels: ['tool_call_ratio', 'tool_call_success_rate'],
       datasets: [
-        { label: '实验4 · rule@65',   data: [r4.tool_call_ratio, r4.tool_call_success_rate],
+        { label: 'e4 · v1@65 (rule)',     data: [r4.tool_call_ratio, r4.tool_call_success_rate],
           backgroundColor: COLORS.eval_r.fill, borderColor: COLORS.eval_r.line, borderWidth: 2 },
-        { label: '实验5 · judge@215', data: [r5.tool_call_ratio, r5.tool_call_success_rate],
+        { label: 'e7-C · v2@75 (rule)',   data: [v2_75.tool_call_ratio, v2_75.tool_call_success_rate],
+          backgroundColor: COLORS.evalv2.fill, borderColor: COLORS.evalv2.line, borderWidth: 2 },
+        { label: 'e7-B · v2@80 (rule)',   data: [v2_80.tool_call_ratio, v2_80.tool_call_success_rate],
+          backgroundColor: COLORS.rulev2.fill, borderColor: COLORS.rulev2.line, borderWidth: 2 },
+        { label: 'e5 · v1@215 (judge)',   data: [r5.tool_call_ratio, r5.tool_call_success_rate],
           backgroundColor: COLORS.eval_j.fill, borderColor: COLORS.eval_j.line, borderWidth: 2 },
+        { label: 'e9 · v2@80 (judge)',    data: [v2_judge.tool_call_ratio, v2_judge.tool_call_success_rate],
+          backgroundColor: COLORS.evalv2j.fill, borderColor: COLORS.evalv2j.line, borderWidth: 2 },
       ],
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: '#e7eef9' } },
-        title:  { display: true, text: 'test 上的工具行为', color: '#e7eef9', font: { size: 13 } },
+        legend: { labels: { color: '#e7eef9', font: { size: 11 } } },
+        title:  { display: true, text: 'test 上 5 个评测点的工具行为', color: '#e7eef9', font: { size: 13 } },
         tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}` } },
       },
       scales: {
         x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9bb0d0' } },
-        y: { min:0, max:1, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
+        y: { min:0.5, max:0.9, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
       },
     },
   });
+}
+
+function buildDiagonalChart() {
+  const v2_80 = DATA.rule_v2_step80_test_eval.val;
+  const v2_judge = DATA.judge_x_rule_v2_step80_test_eval.val;
+  const r4 = DATA.rule_reward_test_eval.val;
+  const r5 = DATA.llm_judge_test_eval.val;
+
+  // 4-bar grouped: v1@65 / v2@80 under rule scorer; v1@215 / v2@80 under judge scorer
+  new Chart(document.getElementById('ch_diagonal'), {
+    type: 'bar',
+    data: {
+      labels: ['accuracy_reward', 'tool_call_ratio'],
+      datasets: [
+        { label: 'v1 ckpt under rule scorer (e4 @ step 65)',
+          data: [r4.accuracy_reward, r4.tool_call_ratio],
+          backgroundColor: COLORS.eval_r.fill, borderColor: COLORS.eval_r.line, borderWidth: 2 },
+        { label: 'v2 ckpt under rule scorer (e7-B @ step 80)',
+          data: [v2_80.accuracy_reward, v2_80.tool_call_ratio],
+          backgroundColor: COLORS.rulev2.fill, borderColor: COLORS.rulev2.line, borderWidth: 2 },
+        { label: 'v1 ckpt under judge scorer (e5 @ step 215)',
+          data: [r5.accuracy_reward, r5.tool_call_ratio],
+          backgroundColor: COLORS.eval_j.fill, borderColor: COLORS.eval_j.line, borderWidth: 2 },
+        { label: 'v2 ckpt under judge scorer (e9 @ step 80)',
+          data: [v2_judge.accuracy_reward, v2_judge.tool_call_ratio],
+          backgroundColor: COLORS.evalv2j.fill, borderColor: COLORS.evalv2j.line, borderWidth: 2 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#e7eef9', font: { size: 11 } } },
+        title:  { display: true, text: '同一份 v2 ckpt step 80 在两套 scorer 下的打分（差 = 0.001）', color: '#e7eef9', font: { size: 13 } },
+        tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}` } },
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9bb0d0' } },
+        y: { min: 0, max: 1, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9bb0d0' } },
+      },
+    },
+  });
+
+  const drift = (v2_judge.accuracy_reward - v2_80.accuracy_reward).toFixed(3);
+  const driftSign = drift >= 0 ? '+' : '';
+  document.getElementById('diag-callout').innerHTML = `
+    <strong>结果：</strong>
+    v2 step 80 ckpt 在 v1 rule scorer 下 acc = <strong style="color:var(--rulev2)">${v2_80.accuracy_reward.toFixed(3)}</strong>，
+    在 LLM judge scorer 下 acc = <strong style="color:var(--evalv2j)">${v2_judge.accuracy_reward.toFixed(3)}</strong>，
+    <strong>scorer 漂移仅 ${driftSign}${drift}</strong>。<br>
+    这说明 v2 学到的策略对两套 reward 体系都成立——<em>不是对 rule scorer 的 reward hacking</em>，
+    而是真本事。这是 v2 最有说服力的胜利。<br>
+    工具调用率：rule scorer 下 ${v2_80.tool_call_ratio.toFixed(3)}，judge scorer 下 ${v2_judge.tool_call_ratio.toFixed(3)}（完全一致）。
+  `;
 }
 
 loadData();

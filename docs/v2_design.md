@@ -1,7 +1,7 @@
 # Mini ChartQA v2 设计文档
 
 > 这份文档解释 v2 在 v1（实验 1–5）基础上做的改动、为什么这么改、以及参考了哪些开源项目和论文。
-> 配套 reward function 在 `examples/reward_function/refocus_v2.py`，单测在 `tests/test_refocus_v2_reward.py`，新增实验启动命令在 `acp-commands/2.md`，分析报告在 `reports/experiments_comparison/index.html`。
+> 配套 reward function 在 `examples/reward_function/refocus_v2.py`，单测在 `tests/test_refocus_v2_reward.py`，新增实验启动命令在 `acp-commands/2.md`，结果分析在 [`docs/v2_results.md`](v2_results.md)，交互可视化在 `reports/experiments_comparison/index.html`。
 
 ## 1. 为什么需要 v2
 
