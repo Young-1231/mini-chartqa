@@ -68,8 +68,11 @@ worker:
     limit_images: 2
     # v3: bumped from 32768 to 49152 to accommodate worst-case dual-image rollout
     # (image_1 + edited image_2 = 49152 tokens). v2 e7-A failed silently at this
-    # ceiling on early ckpts whose responses were still verbose.
+    # ceiling on early ckpts whose responses were still verbose. max_num_batched_tokens
+    # must be >= max_model_len or vLLM refuses to start (its scheduler buffer must
+    # be at least one full sequence; default was 32768).
     max_model_len: 49152
+    max_num_batched_tokens: 49152
     val_override_config:
       temperature: 0.5
       n: 1

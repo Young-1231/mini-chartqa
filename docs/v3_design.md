@@ -248,6 +248,7 @@ master
 | numeric tolerance 把"接近正确但单位错"的答案误判 | judge panel 上 disagree 率 | numeric tolerance vs panel disagree > 10% 时关 numeric tolerance |
 | **对角验证（v2 假设 G）失败** | e14 (judge panel) vs e13 (rule) 同 ckpt 漂移 | \|Δacc\| > 0.02 → 整套 v3 reward 改动回滚到 refocus_v2 |
 | 单 H100 smoke OOM | smoke 时 `nvidia-smi` 监控显存 | > 76 GB 时调 micro_batch_size |
+| `max_model_len` 抬到 49152 但 `max_num_batched_tokens` 仍 32768 | rollout init 抛 `ValueError: max_num_batched_tokens (32768) is smaller than max_model_len (49152)` | 已在 `examples/config.yaml` 把 `max_num_batched_tokens` 同步抬到 49152；任何后续调 `max_model_len` 都必须保持 `max_num_batched_tokens ≥ max_model_len` |
 
 ---
 
