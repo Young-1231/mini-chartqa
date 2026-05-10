@@ -29,13 +29,24 @@ grep -aE "Step [0-9]+$" logs/${EXP_DIR##*/}-${RUN_ID}.log \
 |---|---|---|---|---|
 | `20260509T034846`（origin） | 5h 36m | Step 0 → 48 | step_10/20/30/40 | **40 步** |
 | `20260509T182040`（resume v1） | 41 min | Step 41 → 44 | 0 个（SAVE_FREQ=10 没到 50） | **0 步** |
+| `20260510T044727`（resume v2） | 3h 58m | Step 41 → 48 | step_42/44/46/48 | **8 步** |
 
-ACP wall-clock 不稳定，下面这版命令做了两处加固保证**任意时长都不亏**：
+**累计净进度：40 → 48**。NCCL 抖动严重——单步耗时 10–30 分钟（正常 1–3 分钟），e10 也撞同样问题。按这个速度跑完 150 步要 ~50 小时累计 wall-clock，不可持续。
+
+### 决策：把 MAX_STEPS 从 150 砍到 80（推荐）
+
+> 改动理由：v2 e6（160 步训练）的 80 步指标已经稳定，足以与 e10@80 做公平 ablation 对比。e11 是 ablation 实验，**目的是 vs e10 对比** drgrpo_only 单贡献，绝对收敛点不必追到 150。
+>
+> 32 步剩余 × 30 min = 16 h 累计 wall-clock，2-4 次 resume 内能搞定。比追 150 步省 30 小时。
+
+下面命令默认 `MAX_STEPS=80`。如果你想保留 150 的目标，把那一行改回去即可。
+
+下面命令的两处加固保证**任意时长都不亏**：
 
 1. **`SAVE_FREQ=2`**（与 `VAL_FREQ` 同步）：每个 val 点都 save，最坏只丢 2 步
 2. **`SAVE_LIMIT=40`**：配合密集保存，避免被滚动淘汰
 
-`LOAD_CHECKPOINT_PATH` 默认指向 origin 的 step 40，**每次重新 resume 前先用 §自动找最新 ckpt 模板更新这一行**。
+`LOAD_CHECKPOINT_PATH` 默认指向 resume v2 的 step 48（最新有效 ckpt）。**每次重新 resume 前先用 §自动找最新 ckpt 模板确认这一行是否还需要更新**。
 
 ```bash
 set -euo pipefail
@@ -56,7 +67,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
 N_GPUS=8 TENSOR_PARALLEL_SIZE=2 VLLM_ENFORCE_EAGER=true \
 ACTOR_TORCH_DTYPE=bf16 REF_TORCH_DTYPE=bf16 \
 EXPERIMENT_NAME=mini_chartQA_rule_v3_drgrpo_no_tool \
-LOAD_CHECKPOINT_PATH=/data/yuexiangyu-folder/wyf/workplace/mini_chartqa/experiments/mini_chartQA_rule_v3_drgrpo_no_tool/20260509T034846/checkpoints/global_step_40 \
+LOAD_CHECKPOINT_PATH=/data/yuexiangyu-folder/wyf/workplace/mini_chartqa/experiments/mini_chartQA_rule_v3_drgrpo_no_tool/20260510T044727/checkpoints/global_step_48 \
 REWARD_TYPE=llm_batch \
 REWARD_FUNCTION=./examples/reward_function/refocus_v3.py:compute_score_llm_batch \
 REWARD_DOUBLE=false REWARD_NUM_CPUS=1 \
@@ -66,7 +77,7 @@ REFOCUS_V3_FORMAT_WEIGHT=0.05 \
 REFOCUS_V3_MIN_OUTCOME_FOR_SHAPING=0.5 \
 GLOBAL_BATCH_SIZE=16 MICRO_BATCH_SIZE_UPDATE=2 MICRO_BATCH_SIZE_EXPERIENCE=8 \
 ROLLOUT_BATCH_SIZE=32 ROLLOUT_N=5 VAL_BATCH_SIZE=256 \
-MAX_STEPS=150 SAVE_FREQ=2 SAVE_LIMIT=40 VAL_FREQ=2 \
+MAX_STEPS=80 SAVE_FREQ=2 SAVE_LIMIT=40 VAL_FREQ=2 \
 bash train.sh
 ```
 
