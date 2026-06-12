@@ -251,6 +251,16 @@ master
 | `max_model_len` 抬到 49152 但 `max_num_batched_tokens` 仍 32768 | rollout init 抛 `ValueError: max_num_batched_tokens (32768) is smaller than max_model_len (49152)` | 已在 `examples/config.yaml` 把 `max_num_batched_tokens` 同步抬到 49152；任何后续调 `max_model_len` 都必须保持 `max_num_batched_tokens ≥ max_model_len` |
 | 4 卡→8 卡迁移时 `GLOBAL_BATCH_SIZE` 没翻倍 | trainer init 抛 `actor global batch size per device must be divisible by the micro batch size` | v3 训练块（acp-commands/3.md §实验 10–12）已显式设 `GLOBAL_BATCH_SIZE=16`；eval 块（§实验 13–14，commit 586da51）也补上同样 override。完整推导见 [`docs/batch_sizing.md`](batch_sizing.md) |
 
+### 5.1 当前证据边界（2026-05-12 审计）
+
+v3 的工程实现已经基本落地，但最终效果证据还没有闭环。当前应按下面口径使用 v3 结论：
+
+- `refocus_v3.py`、Dr.GRPO、judge panel、SCS reranker、shortcut filter 和 validate 扩展都已有代码和单测；`scripts/validate.sh` 在 `mini_chartqa` 环境下通过，当前为 `127 passed`。
+- `mini_chartQA_rule_v3` 主训练已保存到 `global_step_140`，但 `global_step_150` 不存在；step150 eval 失败原因是 checkpoint 路径不存在。
+- step140 eval 日志没有产出有效 test 指标；其中 judge eval 触发过 8 卡 batch divisibility 错误，后续命令已补 `GLOBAL_BATCH_SIZE=16`，但仍需要重跑验证。
+- VisualPRM reranker 当前是 mock/backend 接口，真实 VisualPRM-8B scoring 尚未实现，不能作为已完成实验结果宣传。
+- 因此 v3 只能描述为“工程路径与 smoke 已验证，主训练到 step140；test rule/judge 对角评测待补齐”，不能描述为“已证明优于 v2”。
+
 ---
 
 ## 6. 进度看板

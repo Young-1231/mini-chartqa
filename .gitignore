@@ -305,9 +305,9 @@ eval/results*
 
 .DS_Store
 
-# v2 additions — analysis report regenerable artifacts
-reports/**/metrics.json
-reports/**/training_metrics.json
+# Analysis report data (metrics.json / training_metrics.json) is tracked:
+# reports/experiments_comparison/index.html fetches it at runtime, so the
+# report must ship with its data to work after clone.
 # Local Claude Code metadata (project-specific, not the team-shared subfolder)
 .claude/projects/
 .claude/shell-snapshots/
@@ -318,6 +318,11 @@ reports/**/training_metrics.json
 # SwanLab local mirror — large, regenerable from training runs
 swanlab/
 **/swanlab/run-*/
-# Large screenshots / scratch images at repo root
+# Large screenshots / scratch images / scratch archives at repo root
 /output.png
 /preview*.png
+/*.zip
+
+# Personal career materials — kept local, not part of the project repo
+docs/resume/
+reports/portfolio/
