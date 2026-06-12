@@ -6,6 +6,9 @@ CONDA_SH=${CONDA_SH:-/data/yuexiangyu-folder/wyf/conda.sh}
 CONDA_ENV=${CONDA_ENV:-mini_chartqa}
 PIP_INDEX_URL=${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}
 PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST:-mirrors.aliyun.com}
+PIP_INSTALL_ATTEMPTS=${PIP_INSTALL_ATTEMPTS:-3}
+PIP_RETRIES=${PIP_RETRIES:-5}
+PIP_TIMEOUT=${PIP_TIMEOUT:-30}
 
 cd "${PROJECT_DIR}"
 source "${CONDA_SH}"
@@ -41,9 +44,26 @@ print("ok" if version == "2.10" else version or "missing")
 PY
 
 if [[ "$(cat /tmp/mini_chartqa_need_pylatexenc.txt)" != "ok" ]]; then
-  python -m pip install --no-cache-dir \
-    -i "${PIP_INDEX_URL}" --trusted-host "${PIP_TRUSTED_HOST}" \
-    pylatexenc==2.10
+  install_ok=0
+  for attempt in $(seq 1 "${PIP_INSTALL_ATTEMPTS}"); do
+    if python -m pip install --no-cache-dir \
+      --retries "${PIP_RETRIES}" --timeout "${PIP_TIMEOUT}" \
+      -i "${PIP_INDEX_URL}" --trusted-host "${PIP_TRUSTED_HOST}" \
+      pylatexenc==2.10; then
+      install_ok=1
+      break
+    fi
+    echo "pylatexenc install attempt ${attempt}/${PIP_INSTALL_ATTEMPTS} failed; retrying after DNS/index failure..." >&2
+    sleep $((attempt * 10))
+  done
+  if [[ "${install_ok}" != "1" ]]; then
+    cat >&2 <<EOF
+ERROR: failed to install pylatexenc==2.10.
+The training did not start yet; this is an environment repair failure before train.sh.
+Check DNS/connectivity to ${PIP_INDEX_URL}, or preinstall pylatexenc==2.10 in the mini_chartqa conda env.
+EOF
+    exit 12
+  fi
 fi
 rm -f /tmp/mini_chartqa_need_pylatexenc.txt
 
