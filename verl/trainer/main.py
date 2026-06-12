@@ -22,7 +22,7 @@ from omegaconf import OmegaConf
 from ..single_controller.ray import RayWorkerGroup
 from ..utils.tokenizer import get_processor, get_tokenizer
 from ..workers.fsdp_workers import FSDPWorker
-from ..workers.reward import BatchFunctionRewardManager, SequentialFunctionRewardManager, LLMBatchFunctionRewardManager, LLMDoubleBatchFunctionRewardManager
+from ..workers.reward import BatchFunctionRewardManager, SequentialFunctionRewardManager, LLMBatchFunctionRewardManager, LLMBatchToolRewardManager, LLMDoubleBatchFunctionRewardManager
 from .config import PPOConfig
 from .data_loader import create_dataloader
 from .ray_trainer import RayPPOTrainer, ResourcePoolManager, Role
@@ -75,6 +75,9 @@ class Runner:
             RewardManager = BatchFunctionRewardManager
         elif config.worker.reward.reward_type == "llm_batch":
             RewardManager = LLMBatchFunctionRewardManager
+        elif config.worker.reward.reward_type == "llm_batch_tool":
+            # EXP-1: reward fn gets image + metadata and executes the tool.
+            RewardManager = LLMBatchToolRewardManager
         elif config.worker.reward.reward_type == "llm_double":
             RewardManager = LLMDoubleBatchFunctionRewardManager
         else:

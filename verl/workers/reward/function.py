@@ -41,6 +41,13 @@ LLMBatchRewardFunction = Callable[[List[str], List[str], List[str], List[str]], 
 
 LLMDoubleBatchRewardFunction = Callable[[List[str], List[str], List[str], List[str], List[str], List[str]], List[RewardScore]]
 
+# (predicts, ground_truths, queries, penalties, raw_extras)
+# raw_extras[i] = {"image": PIL.Image|None, "metadata": Any} — the manager
+# pulls these off non_tensor_batch and the reward fn executes the tool.
+LLMBatchToolRewardFunction = Callable[
+    [List[str], List[str], List[str], List[str], List[Dict]], List[RewardScore]
+]
+
 
 class FunctionRewardManager(ABC):
     """Reward manager for rule-based reward."""
@@ -152,6 +159,50 @@ class LLMBatchFunctionRewardManager(FunctionRewardManager):
 
         return reward_tensor, reward_metrics
 
+
+
+class LLMBatchToolRewardManager(FunctionRewardManager):
+    """EXP-1 reward manager: hands the per-prompt image + metadata to the
+    reward function so it can execute the tool (crop/magnify/grid_focus)
+    parsed from the model's response and emit the real penalty + verifier
+    inputs — unlike LLMBatchFunctionRewardManager, which keeps penalty=0
+    and extras={} so the tool/OCR/grounded reward components stay at 0.
+
+    Wire-up: ``REWARD_TYPE=llm_batch_tool`` +
+    ``REWARD_FUNCTION=...:compute_score_llm_batch_tool``.
+    """
+
+    reward_fn: LLMBatchToolRewardFunction
+
+    def compute_reward(self, data: DataProto) -> Tuple[torch.Tensor, Dict[str, List[float]]]:
+        response_str, ground_truth = [], []
+        queries, penalties = [], []
+        raw_extras: List[Dict] = []
+        response_ids = data.batch["responses"]
+        response_length = data.batch["response_mask"].sum(dim=-1)
+        for i in range(len(data)):
+            valid_response_ids = response_ids[i][: response_length[i]]
+            response_str.append(
+                self.tokenizer.decode(valid_response_ids, skip_special_tokens=self.config.skip_special_tokens)
+            )
+            ground_truth.append(data.non_tensor_batch["ground_truth"][i])
+            queries.append(data.non_tensor_batch["query"][i])
+            penalties.append(data.non_tensor_batch["penalty"][i])
+            # Image + metadata for tool execution at reward time.
+            mm = data.non_tensor_batch.get("multi_modal_data", [None] * len(data))[i] or {}
+            imgs = mm.get("image") if isinstance(mm, dict) else None
+            img = imgs[0] if imgs else None
+            meta = data.non_tensor_batch.get("metadata", [None] * len(data))[i]
+            raw_extras.append({"image": img, "metadata": meta})
+
+        scores = self.reward_fn(response_str, ground_truth, queries, penalties, raw_extras)
+        reward_tensor = torch.zeros_like(data.batch["responses"], dtype=torch.float32)
+        reward_metrics = defaultdict(list)
+        for i, score in enumerate(scores):
+            reward_tensor[i, response_length[i] - 1] = score["overall"]
+            for key, value in score.items():
+                reward_metrics[key].append(value)
+        return reward_tensor, reward_metrics
 
 
 class LLMDoubleBatchFunctionRewardManager(FunctionRewardManager):

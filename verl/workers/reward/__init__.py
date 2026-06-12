@@ -13,7 +13,7 @@
 # limitations under the License.
 
 from .config import RewardConfig
-from .function import BatchFunctionRewardManager, FunctionRewardManager, SequentialFunctionRewardManager, LLMBatchFunctionRewardManager, LLMDoubleBatchFunctionRewardManager
+from .function import BatchFunctionRewardManager, FunctionRewardManager, SequentialFunctionRewardManager, LLMBatchFunctionRewardManager, LLMBatchToolRewardManager, LLMDoubleBatchFunctionRewardManager
 
 
-__all__ = ["BatchFunctionRewardManager", "FunctionRewardManager", "RewardConfig", "SequentialFunctionRewardManager", "LLMBatchFunctionRewardManager", "LLMDoubleBatchFunctionRewardManager"]
+__all__ = ["BatchFunctionRewardManager", "FunctionRewardManager", "RewardConfig", "SequentialFunctionRewardManager", "LLMBatchFunctionRewardManager", "LLMBatchToolRewardManager", "LLMDoubleBatchFunctionRewardManager"]
