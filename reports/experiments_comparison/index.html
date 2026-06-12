@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-<title>Mini ChartQA · v1+v2 实验全景对比（实验 1–9）</title>
+<title>Mini ChartQA · v1+v2+v3 实验全景对比（实验 1–14）</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 :root {
@@ -30,6 +30,11 @@
   --notoolv2: #4ade80;
   --evalv2-rule: #fdba74;
   --evalv2-judge: #f87171;
+  /* v3 colors (cool purple / teal / lime) */
+  --rulev3: #a78bfa;
+  --drgrpo: #2dd4bf;
+  --notoolv3: #bef264;
+  --evalv3: #c4b5fd;
   --neutral: #a78bfa;
 }
 * { box-sizing: border-box; }
@@ -77,6 +82,7 @@ header .pill {
   padding: 5px 12px; border-radius: 999px; font-size: 12.5px;
 }
 header .pill.v2 { border-color: var(--rulev2); color: var(--rulev2); }
+header .pill.v3 { border-color: var(--rulev3); color: var(--rulev3); }
 main { max-width: 1320px; margin: 0 auto; padding: 32px 24px 80px; }
 nav.toc {
   position: sticky; top: 0; z-index: 5;
@@ -116,6 +122,7 @@ section h2 .num {
   color: #0b1226; border-radius: 8px; font-weight: 700; font-size: 15px;
 }
 section h2.v2 .num { background: linear-gradient(135deg, var(--rulev2), var(--bad)); }
+section h2.v3 .num { background: linear-gradient(135deg, var(--rulev3), var(--drgrpo)); }
 section h2 small { color: var(--muted); font-weight: 400; font-size: 13.5px; }
 section h3 { font-size: 16px; margin: 18px 0 6px; color: var(--text); }
 section .lead { color: var(--muted); margin: 4px 0 16px; }
@@ -148,6 +155,10 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
 .kpi.notoolv2::before { background: var(--notoolv2); }
 .kpi.evalv2::before   { background: var(--evalv2-rule); }
 .kpi.evalv2j::before  { background: var(--evalv2-judge); }
+.kpi.rulev3::before   { background: var(--rulev3); }
+.kpi.drgrpo::before   { background: var(--drgrpo); }
+.kpi.notoolv3::before { background: var(--notoolv3); }
+.kpi.evalv3::before   { background: var(--evalv3); }
 .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
 .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi .delta { font-size: 11.5px; margin-top: 4px; color: var(--muted); }
@@ -179,6 +190,10 @@ section .lead { color: var(--muted); margin: 4px 0 16px; }
 .exp-card.notoolv2 .tag{ background: rgba(74,222,128,0.22); color: var(--notoolv2); }
 .exp-card.evalv2 .tag  { background: rgba(253,186,116,0.22); color: var(--evalv2-rule); }
 .exp-card.evalv2j .tag { background: rgba(248,113,113,0.22); color: var(--evalv2-judge); }
+.exp-card.rulev3 .tag  { background: rgba(167,139,250,0.22); color: var(--rulev3); }
+.exp-card.drgrpo .tag  { background: rgba(45,212,191,0.22); color: var(--drgrpo); }
+.exp-card.notoolv3 .tag{ background: rgba(190,242,100,0.22); color: var(--notoolv3); }
+.exp-card.evalv3 .tag  { background: rgba(196,181,253,0.22); color: var(--evalv3); }
 .exp-card h3 { margin: 0 0 4px; font-size: 16px; }
 .exp-card p  { margin: 0; color: var(--muted); font-size: 13px; }
 .exp-card ul { color: var(--muted); margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
@@ -356,16 +371,17 @@ footer {
 </head>
 <body>
 <header>
-  <h1>Mini ChartQA · v1+v2 实验全景对比（实验 1–9）</h1>
-  <p class="sub">基于 Qwen2.5-VL-3B + verl/EasyR1 + GRPO 的视觉工具 RL。v1（实验 1–5）建立 outcome reward baseline 并暴露 reward hacking；v2（实验 6–9）针对 v1 三大病灶（短答案 shortcut、tool_call_ratio 下滑、test 上掉点）加入软 shaping，并通过对角实验验证模型是否真的更准。<strong>所有 4 个 v2 实验全部成功产出可用结果</strong>（e6 / e7 / e8 / e9），其中 e7 落点为 step 75（C 子块）+ step 80（B 子块），按 <code>acp-commands/2.md</code> 中预先写好的 fallback 流程跳过 step 65 子块。</p>
+  <h1>Mini ChartQA · v1+v2+v3 实验全景对比（实验 1–14）</h1>
+  <p class="sub">基于 Qwen2.5-VL-3B + verl/EasyR1 + GRPO 的视觉工具 RL。v1（实验 1–5）建立 outcome reward baseline 并暴露 reward hacking；v2（实验 6–9）针对 v1 三大病灶（短答案 shortcut、tool_call_ratio 下滑、test 上掉点）加入软 shaping，并通过对角实验验证模型是否真的更准；v3（实验 10–14）换 Dr.GRPO + G-RA 门控 tool bonus、删 length_floor、训练步拉长到 146。<strong>v3 三个训练 run（e10 / e11 / e12）均产出 val 曲线</strong>，但 <strong>8 卡 test 评测（e13 / e14）因 batch 整除性 ValueError 失败</strong>——v3 的 test 闭环尚未完成，仅有一个不可比的 1-GPU dryrun 点。</p>
   <div class="meta">
     <span class="pill">Qwen2.5-VL-3B-Instruct</span>
-    <span class="pill">4×H100 · TP=2</span>
+    <span class="pill">4×H100 · TP=2（v1/v2） / 8×H100（v3）</span>
     <span class="pill">verl + EasyR1</span>
     <span class="pill">GRPO + Clip-Higher + Online Filtering</span>
     <span class="pill">vLLM rollout · FSDP BF16</span>
     <span class="pill">train 14,344 / val 813 / test 826</span>
     <span class="pill v2">v2 = refocus_v2 (format + length + tool shaping)</span>
+    <span class="pill v3">v3 = refocus_v3 (Dr.GRPO + G-RA 门控 tool bonus, 删 length_floor)</span>
   </div>
 </header>
 
@@ -374,9 +390,10 @@ footer {
     <a href="#status">实验完成度</a>
     <a href="#background">v1→v2 演进</a>
     <a href="#reward">reward 设计</a>
-    <a href="#exps">9 个实验</a>
+    <a href="#exps">14 个实验</a>
     <a href="#summary">关键指标</a>
     <a href="#hypotheses">v2 假设验证</a>
+    <a href="#v3">v3 结果</a>
     <a href="#training">训练曲线</a>
     <a href="#test">test 评测对比</a>
     <a href="#cross">对角对照</a>
@@ -386,8 +403,8 @@ footer {
 
   <!-- 0. Status board -->
   <section id="status">
-    <h2><span class="num">态</span>实验完成度（截至 2026-05-08）</h2>
-    <p class="lead">5 月 5 日 v2 主训练（e6, e8）跑满 80 步落盘；5 月 7–8 日补齐了 e7 / e9 的多档评测。<strong>e7 整体成功</strong>——按 <code>acp-commands/2.md</code> 中明确写出的 fallback 流程，落点为 step 75（C 子块）和 step 80（B 子块）；step 65（A 子块）因模型早期输出冗余 + vLLM <code>max_model_len=32768</code> 装不下双图，按文档预案直接跳过。</p>
+    <h2><span class="num">态</span>实验完成度（截至 2026-06-12）</h2>
+    <p class="lead">5 月 5 日 v2 主训练（e6, e8）跑满 80 步落盘；5 月 7–8 日补齐了 e7 / e9 的多档评测。<strong>e7 整体成功</strong>——按 <code>acp-commands/2.md</code> 中明确写出的 fallback 流程，落点为 step 75（C 子块）和 step 80（B 子块）；step 65（A 子块）因模型早期输出冗余 + vLLM <code>max_model_len=32768</code> 装不下双图，按文档预案直接跳过。<strong>v3（e10–e14）</strong>：三个训练 run 全部产出 val 曲线（e11 在 step 48 被 ACP wall-clock + NCCL 抖动截断）；<strong>8 卡 test 评测 e13 / e14 失败</strong>（actor batch 整除性 ValueError，根因见 <code>docs/batch_sizing.md</code>），未产出任何可用 test 指标。</p>
     <table class="cmp status-table">
       <thead><tr><th>实验</th><th>名字</th><th>类型</th><th>步数 / ckpt</th><th>状态</th><th>用途</th></tr></thead>
       <tbody>
@@ -402,12 +419,24 @@ footer {
         <tr><td>e7（A 子块）</td><td><code>mini_chartQA_rule_v2_step65_test_eval</code></td><td>eval</td><td>rule_v2 / step 65 → test</td><td class="partial">— 按文档跳过</td><td>vLLM 32k 上下文不够装早期 ckpt 的双图 + 长输出（文档已预案：A 失败用 C 替代）</td></tr>
         <tr><td>e8</td><td><code>mini_chartQA_no_tool_rule_v2</code></td><td>train</td><td>步 0→80</td><td class="pass">✓ 已完成</td><td>v2 no-tool ablation（验证 length floor）</td></tr>
         <tr><td>e9</td><td><code>mini_chartQA_judge_x_rule_v2_step80_test_eval</code></td><td>eval</td><td>rule_v2 / step 80 → test (LLM judge)</td><td class="pass">✓ 已完成</td><td>对角实验：rule-trained ckpt 用 judge 评分</td></tr>
+        <tr><td>e10</td><td><code>mini_chartQA_rule_v3</code></td><td>train</td><td>步 0→146（74 个 val 点），最高 ckpt step 140</td><td class="pass">✓ 已完成</td><td>v3 主训练（Dr.GRPO + refocus_v3 G-RA 门控 + online filtering）</td></tr>
+        <tr><td>e11</td><td><code>mini_chartQA_rule_v3_drgrpo_no_tool</code></td><td>train</td><td>步 0→48（<strong>截断</strong>）</td><td class="partial">⚠ 截断</td><td>Dr.GRPO 消融（<code>REFOCUS_V3_TOOL_BONUS=0</code>，tool prompt 仍开启）；ACP wall-clock + NCCL 抖动截断于 step 48</td></tr>
+        <tr><td>e12</td><td><code>mini_chartQA_no_tool_v3</code></td><td>train</td><td>步 0→80</td><td class="pass">✓ 已完成</td><td>v3 no-tool prompt baseline（与 e3 / e8 直接对照）</td></tr>
+        <tr><td>e13 / e14</td><td><code>rule_v3 → test（8 卡 rule / judge eval）</code></td><td>eval</td><td>rule_v3 / step 140 → test</td><td class="fail">✗ 失败</td><td>actor batch 整除性 <code>ValueError</code>（根因 <code>docs/batch_sizing.md</code>），未产出 test 指标，<strong>v3 test 闭环未完成</strong></td></tr>
+        <tr><td>e13′</td><td><code>rule_v3_step140_test_eval_1gpu_dryrun</code></td><td>eval</td><td>rule_v3 / step 140 → test（1-GPU dryrun）</td><td class="partial">⚠ 不可比</td><td>1-GPU · <code>rollout.n=2</code>（v1/v2 评测为 5）· TP=1，acc=0.349 仅作 sanity check，<strong>不能与 8 卡评测横向比较</strong></td></tr>
       </tbody>
     </table>
     <div class="callout good">
       <strong>整体完成度：4 个 v2 实验全部产出可用结果。</strong>
       e6（v2 训练）、e7（test 评测，step 75 + step 80 双档）、e8（no-tool ablation）、e9（对角 judge 评测）均完成。
       e7 的 step 65 子块按 <code>acp-commands/2.md</code> 提前写明的 fallback 路径跳过；step 75（仅差 v1@65 十步）+ step 80 已经覆盖"近同步数对照"和"收敛后能力"两个关键问题。
+    </div>
+    <div class="callout warn">
+      <strong>v3 完成度：训练侧 3/3 有曲线，评测侧 0/2 完成。</strong>
+      e10 跑满 146 步、e12 跑满 80 步、e11 截断于 step 48；e13 / e14（8 卡 test rule / judge 评测）因
+      <code>actor global batch size per device must be divisible by the micro batch size</code> 失败，
+      仅有的 e13′ 1-GPU dryrun（rollout.n=2 / TP=1）<strong>不具备与 v1/v2 test 数字的可比性</strong>。
+      因此本报告中所有 v3 结论都只基于 val 曲线，v3 是否在 test 上优于 v2 <strong>仍是未决问题</strong>。
     </div>
   </section>
 
@@ -455,12 +484,19 @@ overall = clamp(<br>
       gated tool bonus 来自 <em>VTool-R1 (arXiv 2505.19255)</em>（避免 tool theatre）；
       visual editing CoT 数据来自 <em>ReFocus</em>。详见 <code>docs/v2_design.md</code>。
     </div>
+    <div class="callout" style="border-color:var(--rulev3)">
+      <strong>v3 在 v2 之上又改了什么（<code>docs/v3_design.md</code> / <code>refocus_v3.py</code>）：</strong>
+      ① advantage 换 <em>Dr.GRPO</em>（去掉 /std，消 length bias，arXiv 2503.06639）；
+      ② tool bonus 改 <em>G-RA 门控</em>——仅当 <code>rule_score ≥ 0.5</code> 时计入，权重 0.05 → 0.10；
+      ③ <strong>删 length_floor</strong>（无 verifier 的 shaping 是 reward hacking 温床，arXiv 2509.15557）；
+      ④ 训练步 80 → 146；⑤ <code>max_model_len</code> 32768 → 49152。
+    </div>
   </section>
 
   <!-- 2. Experiments overview -->
   <section id="exps">
-    <h2><span class="num">9</span>9 个实验快览 <small>—— v1（蓝/粉/黄）+ v2（橙/绿）</small></h2>
-    <p class="lead">所有训练共享 <code>train_full (14,344)</code> / <code>val_full (813)</code> / <code>test_full (826)</code>。差别只在 reward 类型、prompt 模板（是否提供工具说明）以及评测 split。v2 训练（e6/e8）从 base model 重头开始，<strong>不复用 v1 ckpt</strong>，确保曲线可直接对照。</p>
+    <h2><span class="num">14</span>14 个实验快览 <small>—— v1（蓝/粉/黄）+ v2（橙/绿）+ v3（紫/青/青柠）</small></h2>
+    <p class="lead">所有训练共享 <code>train_full (14,344)</code> / <code>val_full (813)</code> / <code>test_full (826)</code>。差别只在 reward 类型、prompt 模板（是否提供工具说明）以及评测 split。v2 / v3 训练（e6/e8/e10/e11/e12）都从 base model 重头开始，<strong>不复用前代 ckpt</strong>，确保曲线可直接对照。</p>
     <div class="exp-grid">
       <div class="exp-card rule">
         <span class="tag">v1 实验 1</span>
@@ -522,6 +558,30 @@ overall = clamp(<br>
         <p>对角实验：v2 rule-trained ckpt + LLM judge 评测。区分"模型更准" vs "对 rule scorer 友好"。</p>
         <ul><li>同 ckpt 与 e7-B 对照</li><li>判断 reward hacking</li></ul>
       </div>
+      <div class="exp-card rulev3">
+        <span class="tag">v3 实验 10</span>
+        <h3>mini_chartQA_rule_v3</h3>
+        <p>v3 主训练：GRPO 框架 + Dr.GRPO advantage + refocus_v3 G-RA 门控 tool bonus + online filtering。</p>
+        <ul><li>步 0→146 · 74 个 val 点</li><li>val acc 0.513→0.584，峰值 0.598@136</li><li>tool_ratio 0.798→0.761</li></ul>
+      </div>
+      <div class="exp-card drgrpo">
+        <span class="tag">v3 实验 11</span>
+        <h3>rule_v3_drgrpo_no_tool</h3>
+        <p>Dr.GRPO 消融：<code>REFOCUS_V3_TOOL_BONUS=0</code>（tool prompt 仍开启），隔离 G-RA tool bonus 的贡献。</p>
+        <ul><li><strong>截断于 step 48</strong>（ACP wall-clock + NCCL 抖动）</li><li>val acc 0.513→0.561，峰值 0.576@38</li></ul>
+      </div>
+      <div class="exp-card notoolv3">
+        <span class="tag">v3 实验 12</span>
+        <h3>mini_chartQA_no_tool_v3</h3>
+        <p>v3 no-tool prompt baseline（删 length_floor 后的 e3/e8 直接对照）。</p>
+        <ul><li>步 0→80</li><li>val acc 0.282→0.649，峰值 0.652@76</li><li>tool_call_ratio 恒 0</li></ul>
+      </div>
+      <div class="exp-card evalv3">
+        <span class="tag">v3 实验 13/14（失败）+ e13′ dryrun</span>
+        <h3>rule_v3 → test 评测</h3>
+        <p>8 卡 rule / judge test 评测因 actor batch 整除性 <code>ValueError</code> 失败（根因 <code>docs/batch_sizing.md</code>）。仅剩 1-GPU dryrun（rollout.n=2 / TP=1）acc=0.349，<strong>不可与 v1/v2 评测比较</strong>。</p>
+        <ul><li>e13/e14：✗ 未产出 test 指标</li><li>e13′：⚠ 仅 sanity check</li></ul>
+      </div>
     </div>
   </section>
 
@@ -551,10 +611,24 @@ overall = clamp(<br>
     </div>
   </section>
 
+  <!-- 4.5 v3 results -->
+  <section id="v3">
+    <h2 class="v3"><span class="num">三</span>v3 实验结果（e10–e14）<small>—— Dr.GRPO + G-RA 门控 + 删 length_floor，逐条诚实判定</small></h2>
+    <p class="lead"><code>docs/v3_design.md</code> 的目标是"v2 的胜利保住，v2 的失败修对一个就行"。下面把 e10 / e11 / e12 的 val 曲线和 e13 / e14 的失败现状逐条填进去。<strong>注意：v3 没有任何可用的 test 数字</strong>，所以这一节所有结论都只在 val 口径下成立。</p>
+    <div class="verdict-grid" id="v3-verdicts"></div>
+    <div class="callout warn" style="margin-top:14px">
+      <strong>v3 整体判定：训练侧"小幅、不显著的正向"，评测侧"未完成"。</strong>
+      val 末段 0.584 比 v2 的 0.572 / v1 的 0.562 高 1.2–2.2pp，但其中相当一部分来自<em>多训的 66 步</em>——同步数 @48 的差距只有 +0.005～+0.006；
+      tool_call_ratio 0.798→0.761 仍在下滑（G-RA + 0.10 权重也没止住）；no-tool baseline（0.649）依旧高于工具 RL；
+      e11 截断在 step 48，tool bonus 的独立贡献无法判定；e13/e14 失败让 v3 缺少 test 与对角验证两块最关键的证据。
+      <strong>在 test 闭环补齐之前，不能宣称 v3 优于 v2。</strong>
+    </div>
+  </section>
+
   <!-- 5. Training curves -->
   <section id="training">
-    <h2><span class="num">曲</span>训练 / 验证曲线 <small>—— v1 vs v2 直接叠加</small></h2>
-    <p class="lead">每个 EXPERIMENT_NAME 都是从 base model 重头训练（<code>LOAD_CHECKPOINT_PATH=null</code>），不是续训，所以 step 是真实可比的。蓝/粉/黄 = v1（实验 1/2/3），橙/绿 = v2（实验 6/8）；菱形/三角 = test 评测点。</p>
+    <h2><span class="num">曲</span>训练 / 验证曲线 <small>—— v1 vs v2 vs v3 直接叠加</small></h2>
+    <p class="lead">每个 EXPERIMENT_NAME 都是从 base model 重头训练（<code>LOAD_CHECKPOINT_PATH=null</code>），不是续训，所以 step 是真实可比的。蓝/粉/黄 = v1（实验 1/2/3），橙/绿 = v2（实验 6/8），紫/青/青柠 = v3（实验 10/11/12）；菱形/三角 = test 评测点（v3 无可用 test 点，e13′ dryrun 不可比、不入图）。</p>
 
     <div class="legend-row">
       <span><span class="legend-dot" style="background:var(--rule)"></span>v1 实验 1 · rule</span>
@@ -562,6 +636,9 @@ overall = clamp(<br>
       <span><span class="legend-dot" style="background:var(--notool)"></span>v1 实验 3 · no-tool</span>
       <span><span class="legend-dot" style="background:var(--rulev2)"></span>v2 实验 6 · rule_v2</span>
       <span><span class="legend-dot" style="background:var(--notoolv2)"></span>v2 实验 8 · no-tool_v2</span>
+      <span><span class="legend-dot" style="background:var(--rulev3)"></span>v3 实验 10 · rule_v3</span>
+      <span><span class="legend-dot" style="background:var(--drgrpo)"></span>v3 实验 11 · Dr.GRPO 消融（截断@48）</span>
+      <span><span class="legend-dot" style="background:var(--notoolv3)"></span>v3 实验 12 · no-tool_v3</span>
       <span><span class="legend-dot" style="background:var(--eval-rule)"></span>v1 实验 4 · rule@65 (test)</span>
       <span><span class="legend-dot" style="background:var(--eval-judge)"></span>v1 实验 5 · judge@215 (test)</span>
       <span><span class="legend-dot" style="background:var(--evalv2-rule)"></span>v2 实验 7 · v2 ckpt (test)</span>
@@ -599,12 +676,18 @@ overall = clamp(<br>
       v1 实验 4 / v2 实验 7-B / v2 实验 7-C 用的都是 <strong>v1 rule scorer</strong>（<code>refocus.py:compute_score</code>），数字直接可比；
       v1 实验 5 是 <strong>LLM judge scorer</strong>（YES/NO 二值），与 rule scorer 在<em>同一 ckpt</em> 下数字可能差 ±5pp（参见 e9 vs e7-B 的对角对照）。
     </div>
+    <div class="callout bad">
+      <strong>v3 缺席说明：</strong>本节两张图<strong>刻意不画任何 v3 点</strong>。
+      8 卡 v3 test 评测（e13 / e14）因 <code>actor global batch size per device must be divisible by the micro batch size</code> 失败（根因分析见 <code>docs/batch_sizing.md</code>），未产出任何 test 指标；
+      唯一存在的 e13′ 1-GPU dryrun（acc=0.349）用的是 <code>rollout.n=2</code>（v1/v2 评测为 5）+ TP=1，口径不同，画进同一张图会制造虚假可比性。
+      它只出现在「关键指标速览」的 test 评测全表里，并带"不可比"标记。
+    </div>
   </section>
 
   <!-- 7. Cross-scorer diagonal -->
   <section id="cross">
     <h2><span class="num">对</span>对角对照：rule 训练 + judge 评估</h2>
-    <p class="lead">e7-B 和 e9 是<strong>同一份 v2 ckpt（step 80）</strong>，分别用 v1 rule scorer 和 LLM judge scorer 评估。如果两个数字差很小，说明 v2 学到的是"真本事"；如果差很大（rule 高 judge 低），说明 v2 学到的是"对 rule scorer 友好"的 reward hacking 行为。</p>
+    <p class="lead">e7-B 和 e9 是<strong>同一份 v2 ckpt（step 80）</strong>，分别用 v1 rule scorer 和 LLM judge scorer 评估。如果两个数字差很小，说明 v2 学到的是"真本事"；如果差很大（rule 高 judge 低），说明 v2 学到的是"对 rule scorer 友好"的 reward hacking 行为。<strong>v3 注</strong>：原计划用 e14（judge panel）对 v3 ckpt 复刻这条"红线测试"，但 8 卡评测失败——<strong>v3 的对角验证仍未执行</strong>，下图维持 v1/v2 数据不变。</p>
     <div class="chart-wrap"><canvas id="ch_diagonal"></canvas></div>
     <div class="callout good" id="diag-callout"></div>
   </section>
@@ -659,7 +742,13 @@ overall = clamp(<br>
 
   <!-- 9. Takeaway -->
   <section id="takeaway">
-    <h2><span class="num">结</span>结论与 v3 建议</h2>
+    <h2><span class="num">结</span>结论与 v3 建议 <small>—— 原文保留；v3 实际执行情况见下方更新</small></h2>
+    <div class="callout" style="border-color:var(--rulev3); margin-bottom:14px">
+      <strong>2026-06 更新：下面的"v3 待办"已经部分执行。</strong>
+      实际落地的是 <code>docs/v3_design.md</code> 路线（Dr.GRPO + G-RA 门控 tool bonus 0.10 + 删 length_floor + 训练 146 步 + <code>max_model_len=49152</code>），结果见上方「v3 实验结果」一节：
+      val 末段 0.584（vs v2 0.572），但同步数 @48 仅 +0.005～0.006；tool_ratio 仍下滑（0.798→0.761）；no-tool baseline 仍更高（0.649）；
+      <strong>test 评测（e13/e14）因 batch 整除性 ValueError 失败，v3 的 test 闭环与对角验证均未完成</strong>——待办 3 / 4（judge 口径对比、盲区抽样）依然是待办。
+    </div>
     <ul style="color:var(--muted); font-size:14px; padding-left:20px;">
       <li><strong style="color:var(--text)">v2 是一次"安全的微调"</strong>：所有 4 条 doc 假设里有 2 条 PASS、2 条部分 FAIL；没有出现"shaping 把主信号搞糊"的灾难。这是 v2 把每项权重压到 0.05 的成果。</li>
       <li><strong style="color:var(--text)">v2 最值钱的胜利是对角实验</strong>：同一份 ckpt 在 rule 和 judge 下打分仅差 0.001，说明<em>v2 训出来的策略不是 reward 体操选手</em>。这是 v1 在前期分析里反复怀疑、但当时没条件验证的事。</li>
@@ -680,7 +769,7 @@ overall = clamp(<br>
   <footer>
     数据生成自 <code>logs/*.log</code>（共 19GB+）→ <code>scripts/extract_metrics.py</code> →
     <code>reports/experiments_comparison/metrics.json</code>。
-    文档：<code>docs/v2_design.md</code> · 启动命令：<code>acp-commands/2.md</code>。
+    文档：<code>docs/v2_design.md</code> · <code>docs/v3_design.md</code> · <code>docs/batch_sizing.md</code> · 启动命令：<code>acp-commands/2.md</code> / <code>acp-commands/3.md</code>。
     Mini ChartQA 内部分析报告 · 仅展示，未写回模型 / 数据。
   </footer>
 </main>
@@ -692,6 +781,10 @@ const COLORS = {
   notool:  { line:'#facc15', fill:'rgba(250,204,21,0.18)' },
   rulev2:  { line:'#fb923c', fill:'rgba(251,146,60,0.18)' },
   notoolv2:{ line:'#4ade80', fill:'rgba(74,222,128,0.18)' },
+  rulev3:  { line:'#a78bfa', fill:'rgba(167,139,250,0.18)' },
+  drgrpo:  { line:'#2dd4bf', fill:'rgba(45,212,191,0.18)' },
+  notoolv3:{ line:'#bef264', fill:'rgba(190,242,100,0.18)' },
+  evalv3:  { line:'#c4b5fd', fill:'rgba(196,181,253,0.30)' },
   eval_r:  { line:'#60a5fa', fill:'rgba(96,165,250,0.30)' },
   eval_j:  { line:'#fb7185', fill:'rgba(251,113,133,0.30)' },
   evalv2:  { line:'#fdba74', fill:'rgba(253,186,116,0.30)' },
@@ -706,10 +799,22 @@ async function loadData() {
   buildKpis();
   buildTables();
   buildVerdicts();
+  buildV3Verdicts();
   buildValCharts();
   buildV2DeltaCharts();
   buildTestCharts();
   buildDiagonalChart();
+}
+
+// v3 series 可能在旧版 metrics.json 中不存在，所有访问都走这两个 helper。
+function seriesOf(name) {
+  const s = DATA && DATA[name] && DATA[name].merged;
+  return (Array.isArray(s) && s.length) ? s : null;
+}
+function atStep(series, step, key='accuracy_reward') {
+  if (!series) return null;
+  const p = series.find(p => p.step === step && p[key] != null);
+  return p ? p[key] : null;
 }
 
 function pickLast(series, key) {
@@ -743,18 +848,43 @@ function buildKpis() {
   const ruleV2Last= pickLast(ruleV2Series,'accuracy_reward') || ruleV2Series[ruleV2Series.length-1];
   const noToolV2Last = pickLast(noToolV2, 'accuracy_reward') || noToolV2[noToolV2.length-1];
 
+  // v3 series（旧版 metrics.json 可能没有 → 全部防御式访问）
+  const ruleV3Series = seriesOf('rule_v3');
+  const drgrpoSeries = seriesOf('rule_v3_drgrpo_no_tool');
+  const noToolV3Series = seriesOf('no_tool_v3');
+  const v3Dryrun = DATA.rule_v3_step140_test_eval_1gpu_dryrun?.val || null;
+  const ruleV3Last = ruleV3Series ? (pickLast(ruleV3Series, 'accuracy_reward') || ruleV3Series[ruleV3Series.length-1]) : null;
+  const drgrpoLast = drgrpoSeries ? (pickLast(drgrpoSeries, 'accuracy_reward') || drgrpoSeries[drgrpoSeries.length-1]) : null;
+  const noToolV3Last = noToolV3Series ? (pickLast(noToolV3Series, 'accuracy_reward') || noToolV3Series[noToolV3Series.length-1]) : null;
+  const ruleV3At48 = atStep(ruleV3Series, 48);
+
   const cards = [
     { cls:'rule',     label:'e1 · v1 rule (val acc)',          value: fmt(ruleLast.accuracy_reward),      delta:`step ${ruleLast.step} · 0.51 → ${fmt(ruleLast.accuracy_reward,2)}` },
     { cls:'rulev2',   label:'e6 · v2 rule (val acc)',          value: fmt(ruleV2Last.accuracy_reward),    delta:`step ${ruleV2Last.step} · 0.51 → ${fmt(ruleV2Last.accuracy_reward,2)} (${dpct(ruleV2Last.accuracy_reward, ruleLast.accuracy_reward)} vs e1)` },
+    ...(ruleV3Last ? [
+      { cls:'rulev3',  label:'e10 · v3 rule (val acc)',        value: fmt(ruleV3Last.accuracy_reward),    delta:`step ${ruleV3Last.step} · 0.51 → ${fmt(ruleV3Last.accuracy_reward,2)} (${dpct(ruleV3Last.accuracy_reward, ruleV2Last.accuracy_reward)} vs e6, ${dpct(ruleV3Last.accuracy_reward, ruleLast.accuracy_reward)} vs e1)，但多训 66 步；同步数@48 仅 +0.005~0.006` },
+    ] : []),
+    ...(drgrpoLast ? [
+      { cls:'drgrpo',  label:'e11 · v3 Dr.GRPO 消融 (val acc)', value: fmt(drgrpoLast.accuracy_reward),   delta:`截断@step ${drgrpoLast.step} · tool_bonus=0 (${dpct(drgrpoLast.accuracy_reward, ruleV3At48)} vs e10@48=${fmt(ruleV3At48)})` },
+    ] : []),
     { cls:'judge',    label:'e2 · v1 judge (val acc)',         value: fmt(judgeLast.accuracy_reward),     delta:`step ${judgeLast.step} · 0.50 → ${fmt(judgeLast.accuracy_reward,2)}` },
     { cls:'notool',   label:'e3 · v1 no-tool (val acc)',       value: fmt(noToolLast.accuracy_reward),    delta:`step ${noToolLast.step} · 0.28 → ${fmt(noToolLast.accuracy_reward,2)}` },
     { cls:'notoolv2', label:'e8 · v2 no-tool (val acc)',       value: fmt(noToolV2Last.accuracy_reward),  delta:`step ${noToolV2Last.step} · 0.28 → ${fmt(noToolV2Last.accuracy_reward,2)} (${dpct(noToolV2Last.accuracy_reward, noToolLast.accuracy_reward)} vs e3)` },
+    ...(noToolV3Last ? [
+      { cls:'notoolv3', label:'e12 · v3 no-tool (val acc)',    value: fmt(noToolV3Last.accuracy_reward),  delta:`step ${noToolV3Last.step} · 0.28 → ${fmt(noToolV3Last.accuracy_reward,2)} (${dpct(noToolV3Last.accuracy_reward, noToolV2Last.accuracy_reward)} vs e8)，仍高于工具 RL` },
+    ] : []),
     { cls:'eval-r',   label:'e4 · v1 rule on test',            value: fmt(ruleEval.accuracy_reward),      delta:'rule ckpt step 65 · rule scorer' },
     { cls:'evalv2',   label:'e7-B · v2 rule on test',          value: fmt(v2Eval80.accuracy_reward),      delta:`v2 ckpt step 80 · rule scorer (${dpct(v2Eval80.accuracy_reward, ruleEval.accuracy_reward)} vs e4)` },
     { cls:'eval-j',   label:'e5 · v1 judge on test',           value: fmt(judgeEval.accuracy_reward),     delta:'judge ckpt step 215 · judge scorer' },
     { cls:'evalv2j',  label:'e9 · v2 ckpt × judge scorer',     value: fmt(v2EvalJudge.accuracy_reward),   delta:`v2 ckpt step 80 · judge scorer (${dpct(v2EvalJudge.accuracy_reward, judgeEval.accuracy_reward)} vs e5)` },
+    ...(v3Dryrun ? [
+      { cls:'evalv3', label:'e13′ · v3 on test — 1-GPU dryrun ⚠️', value: fmt(v3Dryrun.accuracy_reward),  delta:'rollout.n=2 (v1/v2 为 5) · TP=1 · <strong>不可与 8 卡评测比较</strong>；8 卡 e13/e14 失败' },
+    ] : []),
     { cls:'rule',     label:'e1 · tool_call_ratio',            value: fmt(ruleLast.tool_call_ratio),      delta:`${fmt(ruleSeries[0].tool_call_ratio)} → ${fmt(ruleLast.tool_call_ratio)}` },
     { cls:'rulev2',   label:'e6 · tool_call_ratio',            value: fmt(ruleV2Last.tool_call_ratio),    delta:`${fmt(ruleV2Series[0].tool_call_ratio)} → ${fmt(ruleV2Last.tool_call_ratio)}` },
+    ...(ruleV3Last ? [
+      { cls:'rulev3', label:'e10 · tool_call_ratio',           value: fmt(ruleV3Last.tool_call_ratio),    delta:`${fmt(ruleV3Series[0].tool_call_ratio)} → ${fmt(ruleV3Last.tool_call_ratio)}（G-RA + 0.10 也没止跌）` },
+    ] : []),
     { cls:'evalv2j',  label:'e9 · tool_call_ratio (test)',     value: fmt(v2EvalJudge.tool_call_ratio),   delta:`v2 ckpt 在 OOD test 上保留率 (${dpct(v2EvalJudge.tool_call_ratio, judgeEval.tool_call_ratio)} vs e5)` },
   ];
   const grid = document.getElementById('kpi');
@@ -781,13 +911,11 @@ function buildTables() {
   </tr>`;
 
   function row(name, label, kind, prompt, reward) {
-    const series = DATA[name].merged;
+    const series = seriesOf(name);
+    if (!series) return '';   // 旧版 metrics.json 没有该 series 时静默跳过
     const first = series[0]; const last = series[series.length - 1];
-    const tag = kind === 'rule'    ? `<span style="color:${COLORS.rule.line}">●</span>`
-              : kind === 'judge'   ? `<span style="color:${COLORS.judge.line}">●</span>`
-              : kind === 'notool'  ? `<span style="color:${COLORS.notool.line}">●</span>`
-              : kind === 'rulev2'  ? `<span style="color:${COLORS.rulev2.line}">●</span>`
-              :                      `<span style="color:${COLORS.notoolv2.line}">●</span>`;
+    const c = COLORS[kind] || COLORS.notoolv2;
+    const tag = `<span style="color:${c.line}">●</span>`;
     const dAcc = (last.accuracy_reward!=null && first.accuracy_reward!=null) ? (last.accuracy_reward - first.accuracy_reward) : null;
     const dAccColor = dAcc>0?'var(--good)':dAcc<0?'var(--bad)':'var(--muted)';
     return `<tr>
@@ -809,6 +937,9 @@ function buildTables() {
     row('no_tool_rule_reward', 'e3 · no_tool_rule_reward',  'notool', 'chartQA_no_tool.jinja', 'rule (refocus.py)'),
     row('rule_v2',             'e6 · rule_v2',              'rulev2', 'chartQA.jinja',         'v2 (refocus_v2.py)'),
     row('no_tool_rule_v2',     'e8 · no_tool_rule_v2',      'notoolv2','chartQA_no_tool.jinja','v2 (refocus_v2.py)'),
+    row('rule_v3',             'e10 · rule_v3 (Dr.GRPO + G-RA)', 'rulev3', 'chartQA.jinja',    'v3 (refocus_v3.py)'),
+    row('rule_v3_drgrpo_no_tool', 'e11 · v3 Dr.GRPO 消融（截断@48）', 'drgrpo', 'chartQA.jinja', 'v3 (tool_bonus=0)'),
+    row('no_tool_v3',          'e12 · no_tool_v3',          'notoolv3','chartQA_no_tool.jinja','v3 (refocus_v3.py)'),
   ].join('');
 
   const e = document.getElementById('eval-table');
@@ -823,6 +954,7 @@ function buildTables() {
   const v2_75 = DATA.rule_v2_step75_test_eval.val;
   const v2_80 = DATA.rule_v2_step80_test_eval.val;
   const v2_judge = DATA.judge_x_rule_v2_step80_test_eval.val;
+  const v3_dry = DATA.rule_v3_step140_test_eval_1gpu_dryrun?.val || null;
   e.tBodies[0].innerHTML = [
     `<tr>
       <td><span style="color:${COLORS.eval_r.line}">●</span> e4 · v1 rule on test</td>
@@ -874,6 +1006,26 @@ function buildTables() {
       <td class="num">${fmt(v2_judge.tool_call_success_rate)}</td>
       <td class="num" style="color:${(v2_judge.accuracy_reward - r5.accuracy_reward)>=0?'var(--good)':'var(--bad)'}">${dpct(v2_judge.accuracy_reward, r5.accuracy_reward)} vs e5</td>
     </tr>`,
+    `<tr style="opacity:0.75">
+      <td><span style="color:var(--bad)">✗</span> e13 / e14 · v3 rule / judge on test（8 卡）</td>
+      <td>rule / judge panel</td>
+      <td><code>rule_v3 / step 140</code></td>
+      <td class="num">—</td>
+      <td class="num">—</td>
+      <td class="num">—</td>
+      <td class="num">—</td>
+      <td class="num" style="color:var(--bad)">失败：batch 整除性 ValueError</td>
+    </tr>`,
+    ...(v3_dry ? [`<tr style="opacity:0.8">
+      <td><span style="color:${COLORS.evalv3.line}">◌</span> e13′ · v3 1-GPU dryrun <span style="color:var(--warn)">⚠️ 不可比</span></td>
+      <td>rule (refocus.py)</td>
+      <td><code>rule_v3 / step 140</code> · rollout.n=2 · TP=1</td>
+      <td class="num">${fmt(v3_dry.accuracy_reward)}</td>
+      <td class="num">${fmt(v3_dry.overall_reward)}</td>
+      <td class="num">${fmt(v3_dry.tool_call_ratio)}</td>
+      <td class="num">${fmt(v3_dry.tool_call_success_rate)}</td>
+      <td class="num" style="color:var(--warn)">口径不同，无 baseline 可比</td>
+    </tr>`] : []),
   ].join('');
 }
 
@@ -964,6 +1116,73 @@ function buildVerdicts() {
   document.getElementById('verdicts').innerHTML = verdicts.join('');
 }
 
+function buildV3Verdicts() {
+  const el = document.getElementById('v3-verdicts');
+  if (!el) return;
+  const v3S  = seriesOf('rule_v3');
+  const e11S = seriesOf('rule_v3_drgrpo_no_tool');
+  const e12S = seriesOf('no_tool_v3');
+  const dry  = DATA.rule_v3_step140_test_eval_1gpu_dryrun?.val || null;
+  if (!v3S && !e11S && !e12S && !dry) {
+    el.innerHTML = `<div class="verdict partial"><h4>v3 数据缺失 <span class="badge partial">无数据</span></h4>
+      <p>当前 <code>metrics.json</code> 中没有任何 v3 series（rule_v3 / rule_v3_drgrpo_no_tool / no_tool_v3）。请用新版 <code>scripts/extract_metrics.py</code> 重新生成。</p></div>`;
+    return;
+  }
+
+  const ruleS   = seriesOf('rule_reward');
+  const ruleV2S = seriesOf('rule_v2');
+  const v1Last  = ruleS  ? ruleS[ruleS.length-1]   : null;
+  const v2Last  = ruleV2S? ruleV2S[ruleV2S.length-1] : null;
+  const v3Last  = v3S    ? (pickLast(v3S, 'accuracy_reward') || v3S[v3S.length-1]) : null;
+  const e11Last = e11S   ? (pickLast(e11S,'accuracy_reward') || e11S[e11S.length-1]) : null;
+  const e12Last = e12S   ? (pickLast(e12S,'accuracy_reward') || e12S[e12S.length-1]) : null;
+  const v3At48  = atStep(v3S, 48);
+  const v1At48  = atStep(ruleS, 48);
+  const v2At48  = atStep(ruleV2S, 48);
+  const f = (x, d=3) => (x == null ? '—' : x.toFixed(d));
+
+  // 与 buildVerdicts 同款卡片，但三列标签按 v3 对照语义自定义
+  const v = (status, h, badge, cols, p) => `
+    <div class="verdict ${status}">
+      <h4>${h} <span class="badge ${status}">${badge}</span></h4>
+      <div class="num-row">
+        ${cols.map(c => `<div class="col"><div class="lab">${c[0]}</div><div class="val">${c[1]}</div></div>`).join('')}
+      </div>
+      <p>${p}</p>
+    </div>`;
+
+  el.innerHTML = [
+    v('partial',
+      'A · v3 训练曲线是否高于 v2 / v1？',
+      '小幅 · 含步数红利',
+      [['v1 / v2 末段', `${f(v1Last?.accuracy_reward)} / ${f(v2Last?.accuracy_reward)}`],
+       ['v3 末段', `${f(v3Last?.accuracy_reward)} @${v3Last ? v3Last.step : '—'}`],
+       ['同步数 @48', `${f(v3At48)} vs ${f(v1At48)}/${f(v2At48)}`]],
+      `v3 val acc 末段 <strong>0.584</strong>（峰值 0.598@136）确实高于 v2 0.572 / v1 0.562（+1.2~2.2pp），<strong>但 v3 训了 146 步</strong>，v1/v2 只有 68/78 步。把对比锚到同步数 step 48：v3 0.567 vs v1 0.562 / v2 0.561——差距只有 <strong>+0.005~+0.006</strong>，在 val 抖动量级内。诚实的读法是：<em>Dr.GRPO + G-RA 没有伤害主信号，多出来的提升主要是步数红利</em>，不能据此宣称 v3 算法层显著优于 v2。tool_call_ratio 也仍在下滑（0.798 → 0.761），G-RA + 权重 0.10 没有止住 v1/v2 的老问题。`),
+    v('fail',
+      'B · 工具 RL 是否追上 no-tool baseline？',
+      '未通过',
+      [['e12 no-tool', f(e12Last?.accuracy_reward)],
+       ['e10 工具 RL', f(v3Last?.accuracy_reward)],
+       ['差距', (e12Last && v3Last) ? dpct(v3Last.accuracy_reward, e12Last.accuracy_reward) : '—']],
+      `v3 的 no-tool prompt baseline（e12，0.282 → <strong>0.649</strong>，峰值 0.652@76）在 val 上依旧明显高于 v3 工具 RL（0.584）。v1（0.653 vs 0.562）和 v2（0.645 vs 0.572）暴露的"no-tool 反超"现象<strong>没有被 v3 推翻</strong>；同时删掉 length_floor 也没让 no-tool 崩掉（e12 与 e8 的 0.645 基本持平）。工具链在 val 口径下仍未兑现边际收益——这仍然是整个项目最扎心的一张对照。`),
+    v('partial',
+      'C · G-RA tool bonus 的独立贡献（e11 消融）',
+      '无法判定',
+      [['e11 (tool=0) @48', f(e11Last?.accuracy_reward)],
+       ['e10 (完整 v3) @48', f(v3At48)],
+       ['差', (e11Last && v3At48 != null) ? dpct(v3At48, e11Last.accuracy_reward) : '—']],
+      `e11 把 <code>REFOCUS_V3_TOOL_BONUS=0</code>（tool prompt 仍开启），其余与 e10 相同——本应回答"涨点来自 Dr.GRPO 还是 G-RA tool bonus"。但它被 ACP wall-clock + NCCL 抖动<strong>截断在 step 48</strong>。截断点上两者几乎持平（0.561 vs 0.567，e11 峰值 0.576@38 甚至一度更高）。<strong>tool bonus 的独立贡献在截断 run 下无法判定</strong>，需要把 e11 补满 ≥146 步才能下结论。`),
+    v('fail',
+      'D · v3 test 闭环（e13 / e14）',
+      '未完成',
+      [['8 卡 test eval', '✗ 失败'],
+       ['1-GPU dryrun', dry ? `${f(dry.accuracy_reward)} ⚠` : '—'],
+       ['可比性', '无']],
+      `这是 <strong>v3 最大的缺口</strong>：8 卡 test 评测（e13 rule / e14 judge）在 <code>actor global batch size per device must be divisible by the micro batch size</code> 这个 ValueError 上失败（根因已在 <code>docs/batch_sizing.md</code> 完整推导），从未跑完。仅存的 step140 1-GPU dryrun 用 <code>rollout.n=2</code>（v1/v2 评测为 5）+ TP=1，其 0.349 <strong>不能</strong>与 v1 的 0.424 / v2 的 0.432 比较。没有 test 数字、也没有对角验证（v2 假设 G 那条"红线测试"），<em>v3 是否真的更好，目前没有任何 test 证据</em>。`),
+  ].join('');
+}
+
 function makeDataset(label, color, fill, data, options={}) {
   return Object.assign({
     label, data,
@@ -1006,6 +1225,9 @@ function buildValCharts() {
   const nt   = DATA.no_tool_rule_reward.merged;
   const ruleV2 = DATA.rule_v2.merged;
   const ntV2 = DATA.no_tool_rule_v2.merged;
+  const ruleV3 = seriesOf('rule_v3');
+  const drgrpoV3 = seriesOf('rule_v3_drgrpo_no_tool');
+  const ntV3 = seriesOf('no_tool_v3');
   const r4   = DATA.rule_reward_test_eval;
   const r5   = DATA.llm_judge_test_eval;
   const v2_80 = DATA.rule_v2_step80_test_eval;
@@ -1013,6 +1235,7 @@ function buildValCharts() {
   const v2_judge = DATA.judge_x_rule_v2_step80_test_eval;
 
   // 1. accuracy (with eval points)
+  // 注意：e13′（v3 1-GPU dryrun）刻意不入图——rollout.n=2 / TP=1 的口径与其它 test 点不可比。
   new Chart(document.getElementById('ch_acc'), {
     type: 'line',
     data: { datasets: [
@@ -1021,6 +1244,9 @@ function buildValCharts() {
       makeDataset('e3 · v1 no-tool', COLORS.notool.line,  COLORS.notool.fill,  pts(nt,     'accuracy_reward')),
       makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'accuracy_reward')),
       makeDataset('e8 · v2 no-tool', COLORS.notoolv2.line,COLORS.notoolv2.fill,pts(ntV2,   'accuracy_reward')),
+      ...(ruleV3   ? [makeDataset('e10 · v3 rule (Dr.GRPO+G-RA)', COLORS.rulev3.line, COLORS.rulev3.fill, pts(ruleV3, 'accuracy_reward'))] : []),
+      ...(drgrpoV3 ? [makeDataset('e11 · v3 Dr.GRPO 消融 (截断@48)', COLORS.drgrpo.line, COLORS.drgrpo.fill, pts(drgrpoV3, 'accuracy_reward'), { borderDash:[6,4] })] : []),
+      ...(ntV3     ? [makeDataset('e12 · v3 no-tool', COLORS.notoolv3.line, COLORS.notoolv3.fill, pts(ntV3, 'accuracy_reward'))] : []),
       makeDataset('e4 · v1@65 (test, rule)',  COLORS.eval_r.line, COLORS.eval_r.fill,
         [{x:r4.step, y:r4.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'rectRot', borderWidth:3 }),
       makeDataset('e5 · v1@215 (test, judge)', COLORS.eval_j.line, COLORS.eval_j.fill,
@@ -1032,7 +1258,7 @@ function buildValCharts() {
       makeDataset('e9 · v2@80 (test, judge)', COLORS.evalv2j.line, COLORS.evalv2j.fill,
         [{x:v2_judge.step, y:v2_judge.val.accuracy_reward}], { showLine:false, pointRadius:9, pointStyle:'star', borderWidth:3 }),
     ]},
-    options: lineOptions({ title:'val/accuracy_reward 全实验对比 + 5 个 test 评测点', yLabel:'accuracy_reward (严格全对率, 0-1)'}),
+    options: lineOptions({ title:'val/accuracy_reward 全实验对比（v1+v2+v3）+ 5 个 test 评测点（v3 无可用 test 点）', yLabel:'accuracy_reward (严格全对率, 0-1)'}),
   });
 
   // 2. overall reward
@@ -1044,8 +1270,11 @@ function buildValCharts() {
       makeDataset('e3 · v1 no-tool', COLORS.notool.line,  COLORS.notool.fill,  pts(nt,     'overall_reward')),
       makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'overall_reward')),
       makeDataset('e8 · v2 no-tool', COLORS.notoolv2.line,COLORS.notoolv2.fill,pts(ntV2,   'overall_reward')),
+      ...(ruleV3   ? [makeDataset('e10 · v3 rule', COLORS.rulev3.line, COLORS.rulev3.fill, pts(ruleV3, 'overall_reward'))] : []),
+      ...(drgrpoV3 ? [makeDataset('e11 · v3 Dr.GRPO 消融', COLORS.drgrpo.line, COLORS.drgrpo.fill, pts(drgrpoV3, 'overall_reward'), { borderDash:[6,4] })] : []),
+      ...(ntV3     ? [makeDataset('e12 · v3 no-tool', COLORS.notoolv3.line, COLORS.notoolv3.fill, pts(ntV3, 'overall_reward'))] : []),
     ]},
-    options: lineOptions({ title:'val/overall_reward (含部分分; v2 含 ≤5% delta shaping)', yLabel:'overall_reward (0-1)' }),
+    options: lineOptions({ title:'val/overall_reward (含部分分; v2/v3 含软 shaping delta)', yLabel:'overall_reward (0-1)' }),
   });
 
   // 3. tool_call_ratio
@@ -1055,8 +1284,10 @@ function buildValCharts() {
       makeDataset('e1 · v1 rule',    COLORS.rule.line,    COLORS.rule.fill,    pts(rule,   'tool_call_ratio')),
       makeDataset('e2 · v1 judge',   COLORS.judge.line,   COLORS.judge.fill,   pts(judge,  'tool_call_ratio')),
       makeDataset('e6 · v2 rule',    COLORS.rulev2.line,  COLORS.rulev2.fill,  pts(ruleV2, 'tool_call_ratio')),
+      ...(ruleV3   ? [makeDataset('e10 · v3 rule (G-RA, tool 0.10)', COLORS.rulev3.line, COLORS.rulev3.fill, pts(ruleV3, 'tool_call_ratio'))] : []),
+      ...(drgrpoV3 ? [makeDataset('e11 · v3 tool_bonus=0 (截断@48)', COLORS.drgrpo.line, COLORS.drgrpo.fill, pts(drgrpoV3, 'tool_call_ratio'), { borderDash:[6,4] })] : []),
     ]},
-    options: lineOptions({ title:'val/tool_call_ratio — v2 vs v1 几乎重合（FAIL，shaping 太弱）', ymin:0.5, ymax:0.9, yLabel:'tool_call_ratio' }),
+    options: lineOptions({ title:'val/tool_call_ratio — v2 与 v1 几乎重合；v3 (G-RA+0.10) 仍下滑到 0.761', ymin:0.5, ymax:0.9, yLabel:'tool_call_ratio' }),
   });
 
   // 4. response_length_mean (key chart for length floor)
@@ -1078,6 +1309,8 @@ function buildValCharts() {
       makeDataset('e1 · v1 rule',    COLORS.rule.line,   COLORS.rule.fill,   pts(rule,  'tool_call_success_rate')),
       makeDataset('e2 · v1 judge',   COLORS.judge.line,  COLORS.judge.fill,  pts(judge, 'tool_call_success_rate')),
       makeDataset('e6 · v2 rule',    COLORS.rulev2.line, COLORS.rulev2.fill, pts(ruleV2,'tool_call_success_rate')),
+      ...(ruleV3   ? [makeDataset('e10 · v3 rule (0.807→0.879)', COLORS.rulev3.line, COLORS.rulev3.fill, pts(ruleV3, 'tool_call_success_rate'))] : []),
+      ...(drgrpoV3 ? [makeDataset('e11 · v3 Dr.GRPO 消融 (截断@48)', COLORS.drgrpo.line, COLORS.drgrpo.fill, pts(drgrpoV3, 'tool_call_success_rate'), { borderDash:[6,4] })] : []),
     ]},
     options: lineOptions({ title:'val/tool_call_success_rate (调用工具时合法的比例)', ymin:0.6, ymax:0.95, yLabel:'success rate' }),
   });
